@@ -150,7 +150,7 @@ $$s=c_1^{\mathrm{sk}}=(g^{r})^{\mathrm{sk}}=g^{r\,\mathrm{sk}}=h^{r}$$
 
 把 DH 的两条公钥 $g^{x},g^{y}$ 与 ElGamal 的 $h=g^{\mathrm{sk}},c_1=g^{r}$ 对齐：**双方协商出的共享秘密 $g^{xy}$ 就是 ElGamal 里的 $s=h^{r}=c_1^{\mathrm{sk}}$**，而 ElGamal 的密文 $c_2$ 只是「把消息**乘**在这个共享秘密上」。所以 ElGamal 常被描述成「**DH 密钥交换 + 一次性一密（乘法版）**」，**CPA 安全性落在 DDH 上**：$h^{r}=g^{\mathrm{sk}\cdot r}$ 看起来要像群里的**随机元素**（[`09` §4](09_数论基础与密码学硬假设.md#4-五类密码学硬性假设)、[`10` §2–§3](10_密钥交换与Diffie-Hellman.md#2-diffiehellman-密钥交换协议)）。
 
-**为什么不是 CCA 安全**（课程笔记的结论 + 整理者按语）：密文是 $(c_1,c_2)$，把 $c_2$ 乘上一个已知的 $\alpha$ 就得到 $(c_1,\alpha\cdot c_2)$，其解密结果恰好是 $\alpha\cdot m$——敌手能**对密文做手脚并预测明文的改变**，即**可延展（malleable）**，这正是 CCA 安全要排除的能力（[`08` §3](08_CCA安全与认证加密.md#3-cca-安全--不可延展性non-malleability)）。
+**为什么不是 CCA 安全**（课程笔记的结论 + 整理者按语）：密文是 $(c_1,c_2)$，把 $c_2$ 乘上一个已知的 $\alpha$ 就得到 $(c_1,\alpha\cdot c_2)$，其解密结果恰好是 $\alpha\cdot m$——敌手能**对密文做手脚并预测明文的改变**，即**可延展（malleable）**，这正是 CCA 安全要排除的能力（[`08` §3](08_CCA安全与认证加密.md#33-cca-与不可延展性non-malleability)）。
 
 ### 4.4 回忆卷里的 ElGamal 算例（整理者核对）
 
