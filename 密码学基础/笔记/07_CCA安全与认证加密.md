@@ -1,4 +1,4 @@
-# 密码学基础 · 08：CCA 安全与认证加密（CCA-Security & Authenticated Encryption）
+# 密码学基础 · 07：CCA 安全与认证加密（CCA-Security & Authenticated Encryption）
 
 > 来源：2026-11-30 与 2026-12-07 课堂记录。11-30 讲 padding oracle、AE 的动机与 CCA 的方向；12-07 给出 IND-CCA 与 AE 的定义、两次失败尝试、Encrypt-then-MAC 构造，以及“首次 new valid 伪造”的归约思路。教材 §3.7、§4.8–§4.9 用于核对形式定义与定理编号。
 > 整理日期：2026-12-07

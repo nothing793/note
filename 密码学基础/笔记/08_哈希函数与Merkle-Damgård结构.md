@@ -1,4 +1,4 @@
-# 密码学基础 · 07：哈希函数与 Merkle–Damgård 结构（Hash & MD Transform）
+# 密码学基础 · 08：哈希函数与 Merkle–Damgård 结构（Hash & MD Transform）
 
 > 来源：用户提供的课程资料（一份速查表提纲 ＋ 一份按课次记录的课程笔记 Lec1–Lec13；详见 [`00_索引.md`](00_索引.md) §1）
 > 整理日期：2026-09-21（按完整资料扩写）

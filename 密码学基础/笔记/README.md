@@ -13,8 +13,8 @@
 | `04_多消息安全与IND-CPA.md` | reuse、确定性加密的缺陷、IND-CPA、LR-CPA、hybrid argument |
 | `05_伪随机函数与伪随机置换.md` | PRF 定义、PRF ⇒ PRG、PRF ⇒ IND-CPA、PRP、GGM 树、ECB / CBC / OFB / CTR、PRF 的输入结构 |
 | `06_消息认证码MAC.md` | MAC 语法、EUF-CMA 与强不可伪造、PRF 定长 MAC、任意长消息的四次尝试、CBC-MAC、变长拼接攻击、长度前置修复 |
-| `07_哈希函数与Merkle-Damgård结构.md` | 抗碰撞、MD 结构、生日攻击 |
-| `08_CCA安全与认证加密.md` | PKCS#7 padding oracle、IND-CCA 定义、AE 与不可伪造性、Encrypt-then-MAC、归约思路 |
+| `07_CCA安全与认证加密.md` | PKCS#7 padding oracle、IND-CCA 定义、AE 与不可伪造性、Encrypt-then-MAC、归约思路 |
+| `08_哈希函数与Merkle-Damgård结构.md` | 抗碰撞、MD 结构、生日攻击 |
 | `09_数论基础与密码学硬假设.md` | 数论、Miller–Rabin、Factoring / RSA / DL / DDH |
 | `10_密钥交换与Diffie-Hellman.md` | 密钥分发、KDC、DH、MITM |
 | `11_公钥加密与ElGamal.md` | 公钥加密、RSA、Padded RSA、ElGamal |
@@ -25,9 +25,9 @@
 
 ## 资料来源
 
-1. **课堂记录（主要来源）**：`../class_documentation/class_documentation.md`。`01`–`04` 与 `05` 的 PRF 部分按 11-02 前的课堂记录校准；`05` 的 PRP、GGM 与工作模式按 11-16 课堂记录重写；`06` 的 §1–§6.2 按 11-23 课堂记录重写，§6.3–§6.6 按 11-30 课堂记录重写；`08` 的 §1–§2 与 CCA 的课堂方向按 11-30 重写，§3–§6 按 12-07 重写。需要查原话时看 `../class_documentation/origin/` 中对应日期的课堂记录或原始转写。
+1. **课堂记录（主要来源）**：`../class_documentation/class_documentation.md`。`01`–`04` 与 `05` 的 PRF 部分按 11-02 前的课堂记录校准；`05` 的 PRP、GGM 与工作模式按 11-16 课堂记录重写；`06` 的 §1–§6.2 按 11-23 课堂记录重写，§6.3–§6.6 按 11-30 课堂记录重写；`07` 的 §1–§2 与 CCA 的课堂方向按 11-30 重写，§3–§6 按 12-07 重写。需要查原话时看 `../class_documentation/origin/` 中对应日期的课堂记录或原始转写。
 2. **教材（核对用）**：Katz & Lindell, *Introduction to Modern Cryptography*（2007 年第 1 版），即 `../Introduction_to_Modern_Cryptography.pdf`。用于核对定义、定理编号和课堂没有展开的构造。
-3. **延伸内容与 07、09–14 篇**：`06` §6.5 的 ECBC-MAC、Hash-and-MAC，`08` §4.4 的理想预言机模型、§5.4 与 §6.5 的教材定理骨架，仍是教材/早期笔记的延伸，已在正文标注；`07`、`09`–`14` 仍保留原来的课程资料说明与教材对照，暂未按 `class_documentation.md` 重写。引用时先看该篇页首的来源说明。
+3. **延伸内容与 08、09–14 篇**：`06` §6.5 的 ECBC-MAC、Hash-and-MAC，`07` §4.4 的理想预言机模型、§5.4 与 §6.5 的教材定理骨架，仍是教材/早期笔记的延伸，已在正文标注；`08`、`09`–`14` 仍保留原来的课程资料说明与教材对照，暂未按 `class_documentation.md` 重写。引用时先看该篇页首的来源说明。
 
 ## 写作约定
 
