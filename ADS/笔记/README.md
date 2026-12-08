@@ -21,7 +21,7 @@
 | `11_ADS10_NP完全性.md` | NP 完全性（NP-completeness）：P/NP/co-NP、NP-hard/NPC、归约与 3-SAT → 独立集 → 顶点覆盖、HCP → TSP；**复习笔记**（2026-11-17） |
 | `12_ADS11_近似算法.md` | 近似算法（approximation algorithm）；**复习笔记**（2026-11-24），含 *Discussion 14 / 15*、「重量不超过 $N^2$ 的背包」与课程记录口径说明 |
 | `13_ADS12_局部搜索.md` | 局部搜索（local search）与模拟退火（simulated annealing）：邻域与局部最优、Metropolis、Hopfield 能量视角、最大割 2-近似、Big-Improvement-Flip、K-L；**复习笔记**（2026-12-02），含 *Discussion 17* 与 7 组思考题 |
-| `14_ADS13_随机化算法.md` | 随机化算法（randomized algorithm） |
+| `14_ADS13_随机化算法.md` | 随机化算法（randomized algorithm）：概率工具、Las Vegas / Monte Carlo、雇佣问题、在线雇佣 $K=N/e$、随机化快排期望、central splitter；**复习笔记**（2026-12-08），含球盒 / MAX-3SAT / 跳表 / 随机删除链表与 *Discussion 18 / 19* |
 | `15_ADS14_并行算法.md` | 并行算法（parallel algorithm）与并行模型（PRAM 等） |
 | `16_ADS15_外部排序.md` | 外部排序（external sorting，多路归并 / 置换选择） |
 | `tasks.md` | 个人待办草稿：**不发布**到站点（在 `网站/prepare.py` 的 `SKIP_FILES` 中） |
@@ -34,7 +34,7 @@
 - `fig_*.png`：配图。既有**讲义原页导出**的图，也有**自绘**图（如 `fig_leftist_*`、`fig_skew_*` 由脚本生成）；
   自绘图在图注中均标明「自绘」；`fig_best_polygon.png` 是用户提供的题目配图（原文件 `image.png` 保留未动）；
 - `make_*.py`：生成自绘配图的脚本（`make_avl_figs.py`、`make_splay_figs.py`、`make_amort_figs.py`、
-  `make_leftist_skew_figs.py`、`make_ads02_figs.py`、`make_ads_notes_figs.py`、`make_ads05_figs.py`、`make_ads06_figs.py`、`make_ads07_figs.py`、`make_ads08_figs.py`、`make_ads09_figs.py`、`make_ads12_figs.py`）——**入库**（`.gitignore` §10 白名单放行），
+  `make_leftist_skew_figs.py`、`make_ads02_figs.py`、`make_ads_notes_figs.py`、`make_ads05_figs.py`、`make_ads06_figs.py`、`make_ads07_figs.py`、`make_ads08_figs.py`、`make_ads09_figs.py`、`make_ads12_figs.py`、`make_ads13_figs.py`）——**入库**（`.gitignore` §10 白名单放行），
   笔记正文直接链接这些脚本，便于复现；
 - 图一律用**相对路径**引用（`assets/fig_*.png`），不写绝对路径、不内嵌 base64。
 
