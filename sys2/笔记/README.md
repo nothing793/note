@@ -19,7 +19,9 @@
 | `os-02_第02讲_OS结构与链接加载.md` | OS 第 2 讲：OS 服务与用户接口、系统调用与系统调用表、系统程序、ELF / 静态链接 / 动态链接、`execve` 与加载器、OS 设计目标与策略 / 机制分离、单体 / 分层 / 微内核 / 混合结构、构建启动与调试工具；补充讲义：openEuler 的背景、版本节奏、生态、平台框架、鲲鹏与四类增强 |
 | `os-03_第03讲_进程.md` | OS 第 3 讲：进程与程序、地址空间与栈帧、PCB / `task_struct`、五状态与队列（结论）、`fork` / `exec` / `exit` / `wait`、信号、zombie 与 orphan、ARM64 上下文切换、内核栈与 `pt_regs`、`fork` 的两个返回值；§9 调度队列与 §12 Linux 调度代码演进只留入口，详细整理在 `os-04` |
 | `os-04_第04讲_调度入门与Linux调度代码演进.md` | OS 第 4 讲（2026-11-24 / 2026-12-01 课堂记录，无新 PDF）：调度机制（p.57 / p.58 队列图、`schedule()` / `switch_to`、`sleep_on` / `motor_wait`、Linux 0.11 / 2.3.0 代码与后续版本）＋ 调度策略（CPU burst、抢占、评价指标、FCFS / SJF / SRTF / RR / 优先级 / 多级队列 / 多级反馈队列、多核负载均衡与亲和性、Windows / Linux）；调度部分以本篇为准 |
-| `assets/` | 配图。硬件第 1–6 讲命名 `fig_p<PDF 页码>_<主题>.png`；OS 第 0 讲用 `fig_os000_*` / `fig_os001_*`，OS 第 1 讲用 `fig_os01_*`，OS 第 2 讲用 `fig_os02_*`（`02-1_structures.pdf`）与 `fig_os022_*`（`02-2_openeuler.pdf`），OS 第 3 讲用 `fig_os03_*`（`03-0_processes.pdf`）；OS 第 4 讲复用其中 p.58、p.73、p.74 的 `fig_os03_*` 图。**均为讲义原页导出**（白底、正立），非自绘 |
+| `期末备考指南.md` | 经验帖 + 复习课重点 + 25-26 考点回忆合成；含考试时间、必考题型、分题型模板与考前计划 |
+| `期末历年题_含参考答案.md` | 24-25、25-26 两套回忆卷的逐题还原与参考答案；24-25 调度题缺数据，用 25-26 第 39 题示范 |
+| `assets/` | 配图。硬件第 1–6 讲命名 `fig_p<PDF 页码>_<主题>.png`；OS 第 0 讲用 `fig_os000_*` / `fig_os001_*`，OS 第 1 讲用 `fig_os01_*`，OS 第 2 讲用 `fig_os02_*`（`02-1_structures.pdf`）与 `fig_os022_*`（`02-2_openeuler.pdf`），OS 第 3 讲用 `fig_os03_*`（`03-0_processes.pdf`）；OS 第 4 讲复用其中 p.58、p.73、p.74 的 `fig_os03_*` 图。**均为讲义原页导出**（白底、正立），非自绘。另含 `fig_sys2_cheatsheet.png`、`fig_sys2_notes_1.png`、`fig_sys2_notes_2.png`，为学生小抄 / 手记的转录图，供期末查漏补缺 |
 
 > `幻灯片*.PNG` 是旧版配图的原始重复截图，已取消 Git 追踪并由 `.gitignore` 排除；本地文件可保留，但不要重新加入索引。
 
