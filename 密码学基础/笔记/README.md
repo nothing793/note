@@ -9,7 +9,7 @@
 | `00_索引.md` | 入口：序言、覆盖范围、教材映射、文件列表、阅读顺序、维护记录 |
 | `01_导论与密码学原则.md` | 密码学问题、Kerckhoffs 原则、密码系统要素、可证明安全、MPC 与 ZKP |
 | `02_完美保密与一次性密码本.md` | 香农安全、完美安全、等价证明、Shannon 定理、OTP |
-| `03_单向函数与伪随机生成器.md` | PPT、OWF 三档、大数分解、EAV、计算不可区分、PRG、PRG 的结构与稀疏反例 |
+| `03_单向函数与伪随机生成器.md` | PPT、OWF 三档、大数分解、EAV、计算不可区分、PRG、PRG 的结构（稀疏结构与相邻种子反例） |
 | `04_多消息安全与IND-CPA.md` | reuse、确定性加密的缺陷、IND-CPA、LR-CPA、hybrid argument |
 | `05_伪随机函数与伪随机置换.md` | PRF 定义、PRF ⇒ PRG、PRF ⇒ IND-CPA、PRP、GGM 树、ECB / CBC / OFB / CTR、PRF 的输入结构 |
 | `06_消息认证码MAC.md` | MAC 语法、EUF-CMA 与强不可伪造、PRF 定长 MAC、任意长消息的四次尝试、CBC-MAC、变长拼接攻击、长度前置修复 |
