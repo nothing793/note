@@ -24,7 +24,7 @@ python 网站/build.py --no-check        # 只构建，不跑自检
 
 | 路径 | 说明 |
 |---|---|
-| `mkdocs.yml` | 站点配置：主题、Markdown 扩展、`nav`（列出全部 46 个页面） |
+| `mkdocs.yml` | 站点配置：主题、Markdown 扩展、`nav`（列出全部 47 个页面） |
 | `gh_slug.py` | **标题锚点算法**：复刻 GitHub 规则，见下文 §3.1 |
 | `prepare.py` | 把笔记与配图汇集到 `.docs/`（生成目录，见 §3.2 为何用点号开头） |
 | `build.py` | 构建入口（prepare → mkdocs build → 自检） |
@@ -36,7 +36,7 @@ python 网站/build.py --no-check        # 只构建，不跑自检
 
 站点首页正文放在仓库根目录的 `网站首页.md`（构建时复制为 `.docs/index.md`），
 这样它的相对链接在仓库根目录与 `网站/.docs/` 下都成立，仓库自带的链接自检脚本也不会误报。
-仓库 `README.md` 会另发一页「关于仓库」。
+仓库 `README.md` 会另发一页「关于仓库」，根目录的 `期末复习计划_2026秋冬.md` 也随构建复制进 `.docs/`，单独成页。
 
 ## 3. 关键约定
 

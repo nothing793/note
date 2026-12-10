@@ -43,6 +43,7 @@ SKIP_FILES = {
 # 仓库自带的两个自检脚本、VS Code 预览与站点构建因此保持一致。
 STAGED_FILES = [
     (ROOT / "README.md", DOCS / "关于仓库.md"),
+    (ROOT / "期末复习计划_2026秋冬.md", DOCS / "期末复习计划_2026秋冬.md"),
     (ROOT / "网站首页.md", DOCS / "index.md"),
 ]
 
