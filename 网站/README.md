@@ -24,7 +24,7 @@ python 网站/build.py --no-check        # 只构建，不跑自检
 
 | 路径 | 说明 |
 |---|---|
-| `mkdocs.yml` | 站点配置：主题、Markdown 扩展、`nav`（列出全部 47 个页面） |
+| `mkdocs.yml` | 站点配置：主题、Markdown 扩展、`nav`（列出全部 49 个页面） |
 | `gh_slug.py` | **标题锚点算法**：复刻 GitHub 规则，见下文 §3.1 |
 | `prepare.py` | 把笔记与配图汇集到 `.docs/`（生成目录，见 §3.2 为何用点号开头） |
 | `build.py` | 构建入口（prepare → mkdocs build → 自检） |
