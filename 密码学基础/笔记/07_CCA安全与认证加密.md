@@ -1,8 +1,8 @@
 # 密码学基础 · 07：CCA 安全与认证加密（CCA-Security & Authenticated Encryption）
 
-> 来源：2026-11-30 与 2026-12-07 课堂记录。11-30 讲 padding oracle、AE 的动机与 CCA 的方向；12-07 给出 IND-CCA 与 AE 的定义、两次失败尝试、Encrypt-then-MAC 构造，以及“首次 new valid 伪造”的归约思路。教材 §3.7、§4.8–§4.9 用于核对形式定义与定理编号。
-> 整理日期：2026-12-07
-> 说明：§2 的 padding oracle 逐字节步骤按 11-30 课堂记录与标准攻击补全；§3–§6 以 12-07 课堂记录为主。12-07 只开了 IND-CCA 归约的头，完整 reduction 留到下一节课；本篇把课堂思路与教材骨架分开写，教材补充处逐处标注。
+> 来源：2026-11-30、2026-12-07 与 2026-12-14 课堂记录。11-30 讲 padding oracle、AE 的动机与 CCA 的方向；12-07 给出 IND-CCA 与 AE 的定义、两次失败尝试、Encrypt-then-MAC 构造；12-14 引入 New Value 游戏补完 CCA 归约。教材 §3.7、§4.8–§4.9 用于核对形式定义与定理编号。
+> 整理日期：2026-12-14
+> 说明：§2 的 padding oracle 逐字节步骤按 11-30 课堂记录与标准攻击补全；§3–§5 以 12-07 课堂记录为主；§6 以 12-14 课堂记录为主，补全 New Value 游戏与完整归约。本篇把课堂主线与教材骨架分开写，教材补充处逐处标注。
 > 教材对照：Katz & Lindell（2007 年第 1 版）**§3.7** Security Against Chosen-Ciphertext Attacks（Definition 3.31）、**§4.8** \*Achieving Chosen-Ciphertext Secure Encryption（Construction 4.17 / Theorem 4.18，要求 MAC 具有 unique tags）、**§4.9** \*Obtaining Privacy and Message Authentication（Definition 4.19 secure combination；Theorem 4.20 encrypt-then-authenticate）。教材不把“认证加密”单列为第 5 章；本笔记标题中的 AE 与课程的“理想预言机模型”属于课程补充，已逐处标明。
 
 ## 0. 本节速览
@@ -14,7 +14,7 @@
 | §3 | IND-CCA | 攻击者同时拥有加密与解密 oracle，但不能直接解密挑战密文 $C^*$；CCA 阻止的是“有意义的改装”。 |
 | §4 | AE 的定义 | AE = IND-CCA + 不可伪造性；不可伪造性要求攻击者不能输出 new and valid ciphertext；AE ⇒ CCA，CCA ⇏ AE。 |
 | §5 | 构造 AE | 两次失败尝试之后，最终采用 Encrypt-then-MAC：先加密，再对密文做 MAC；解密时先验 MAC，再解密。 |
-| §6 | 证明思路 | 不可伪造性直接归约到 MAC；IND-CCA 的难点是模拟解密 oracle，课堂用“猜第一次 new valid 伪造”的技巧，损失因子为 $Q$。 |
+| §6 | 证明与完整归约 | 不可伪造性直接归约到 MAC；12-14 用 New Value 游戏控制“新有效密文”，把 CCA 安全归约到 CPA，损失因子为 $Q$。 |
 | §7–§11 | 公式、易混点、复习 | 公式汇总、听课重点、复习清单、关联知识点与来源。 |
 
 ---
@@ -379,7 +379,7 @@ $$\text{普通不可伪造}\iff\text{强不可伪造}.$$
 
 ---
 
-## 6. 安全性证明思路：从“摆烂”到“猜第一次伪造”
+## 6. 安全性证明：New Value 游戏与完整归约
 
 ### 6.1 要证的两件事
 
@@ -388,64 +388,90 @@ $$\text{普通不可伪造}\iff\text{强不可伪造}.$$
 1. **IND-CCA 保密性**；
 2. **不可伪造性**。
 
-12-07 课堂把不可伪造性放在前面，因为它相对直接；IND-CCA 的归约更难，课堂只开了头，完整证明留到下一节课。
+不可伪造性相对直接；难点在 IND-CCA。12-07 给出了定义、构造和思路，12-14 用 New Value 游戏补完了证明。
 
 ### 6.2 不可伪造性：直接归约
 
 若攻击者能产生一个新的有效密文 $(C,t)$，就可以用它攻破 MAC 的 strong unforgeability：
 
-- 加密 oracle 返回的每个密文都形如 $(C_i,t_i)$，其中 $t_i=\mathrm{MAC}_{K_2}(C_i)$，归约可以把这些查询都记录下来；
-- 若 $(C,t)$ 是 new and valid，且 $C$ 曾经作为加密查询的密文出现过，那么 $(C,t)$ 要么就是旧的 $(C_i,t_i)$（与 new 矛盾），要么 $t\ne t_i$（在确定性 MAC 下不可能通过验证）；
-- 因此 $C$ 必然是一个没有向 MAC oracle 查询过的新消息，而 $t$ 是它的合法标签——这就是一个 MAC 伪造。
+- 加密 oracle 返回的每个密文都形如 $(C_i,t_i)$，其中 $t_i=\mathrm{MAC}_{K_2}(C_i)$，归约把这些查询记录下来；
+- 若 $(C,t)$ 是 new and valid，且 $C$ 曾经作为加密查询的密文出现过，那么要么 $t=t_i$（此时 $(C,t)$ 是旧密文，与 new 矛盾），要么 $t\ne t_i$（同一消息的新标签，在 strong UF 下算伪造）；
+- 若 $C$ 此前没有作为加密查询的密文出现过，而 $t$ 是它的合法标签，那么 $(C,t)$ 本身就是一条新的消息-标签对。
 
-课堂的结论是：**不可伪造性直接归约到 MAC 的 strong unforgeability**。若 MAC 是确定性的，普通 UF 就够；若 MAC 是随机化的，则用 strong UF 来处理“同一消息的新标签”。
+两类情况都落在 strong UF 的获胜条件里。确定性 MAC 下同一消息只有一个合法标签，因此普通 UF 就够；随机化 MAC 则需要 strong UF 来处理“同一消息的新标签”。
 
-### 6.3 IND-CCA：没有解密密钥怎么办
+### 6.3 难点：CPA oracle 如何模拟 CCA 解密 oracle
 
-IND-CCA 证明的难点在于：
+IND-CCA 证明的难点在于能力不匹配：
 
-- 外部挑战可能只给 IND-CPA 的加密 oracle，而内部要模拟 IND-CCA 的解密 oracle；
-- 归约器自身没有解密密钥 $sk$，却要回答 $\mathcal{A}$ 的解密查询；
-- 归约器需要采用“摆烂”策略：对无法判断的查询返回 $\perp$，但要保证 $\mathcal{A}$ 不发现；同时记录已查询过的密文，能判断的仍按正确方式回答。
+- 外部挑战只给一个 IND-CPA 的加密 oracle；
+- 内部却要模拟 IND-CCA 的解密 oracle；
+- 归约器不掌握 $K_1$，只能回答那些已知明文的查询。
 
-具体地说：
+具体到解密查询：
 
-- 对于加密 oracle 返回过的密文，归约器知道对应的明文，可以直接查表回答；
-- 对于没见过的密文，归约器无法解密，只能返回 $\perp$；
-- 如果 $\mathcal{A}$ 之后真的提交了一个 new and valid 密文，那它就是一次 MAC 伪造；归约器可以停止模拟，把它交给外部 MAC 游戏。
+- 若密文在之前的加密查询中出现过，归约可以查表返回对应明文；
+- 若 $\mathcal{A}$ 提交一个从未出现过的新密文，归约不知道它是否带着有效 MAC：直接返回明文，可能把本应返回 $\perp$ 的情况答错；直接返回 $\perp$，又可能把本应解密的密文答错。
 
-课堂用“摆烂”来形容这种策略：不是真的会解密，而是赌“在第一次成功伪造之前，所有无法回答的查询本来就是非法的，返回 $\perp$ 正好正确”。一旦出现 new and valid 密文，归约器就赢了，不需要继续陪 $\mathcal{A}$ 跑完整个游戏。
+12-14 用两个分工不同的归约解决这个问题：
 
-> 课堂说归约器“自己掌握一半密钥”。记录没有展开具体是哪一把密钥、另一半如何由外部游戏提供；这取决于归约的写法。这里只保留“归约器只能拿到一部分能力、其余靠外部游戏模拟”这一层直觉，精确的密钥分配留到完整 reduction 核对。
+| 归约 | 归约自己掌握的密钥 | 外部 oracle | 用途 |
+|---|---|---|---|
+| NV → MAC 强不可伪造 | $K_1$ | MAC 标签 oracle（$K_2$） | 证明“新有效密文”出现的概率很小 |
+| AE CCA → CPA | $K_2$ | CPA 加密 oracle（$K_1$） | 在 NV 不发生时完美模拟 CCA 解密 oracle |
+
+这样，12-07 留下的“归约器只掌握一半密钥”就落到了具体的密钥分配上。
+
+**New Value（NV）游戏**：NV 在 $\mathcal{A}$ 看来与 CCA 接口完全相同：有加密、解密 oracle，最后也输出猜测 $b'$。但挑战者判定获胜的条件是：
+
+> 存在某个解密查询 $(C_i,t_i)$，它此前从未作为加密查询的结果出现，且解密结果不是 $\perp$，即它是一个“新的有效密文”。
+
+NV 的胜负与 $b'$ 无关。$\mathcal{A}$ 以为自己仍在玩 CCA，挑战者一旦观察到 NV 事件就可以停止并判赢；CCA 游戏不能中途退出，因为最后还要看 $b'$。
 
 ### 6.4 关键技巧：猜第一次 new valid 伪造的位置
 
-若 $\mathcal{A}$ 最终能赢，则在它的所有解密查询中，一定存在**第一次**产生 new and valid ciphertext 的位置，记为 $i$。
+接下来把 NV 归约到 MAC 的 strong unforgeability。归约器 $R$ 自己保存 $K_1$，外部接入 MAC 的强不可伪造游戏：
 
-归约策略：
+1. **加密查询**：用 $K_1$ 算出 $C_1$，向外部 MAC oracle 查询 $C_1$ 的 tag，返回 $(C_1,t)$，并记录 $C_1$ 对应的明文；
+2. **解密查询若命中记录**：直接返回明文；
+3. **没见过的密文**：$R$ 无法判断 tag 是否有效；它在游戏开始前猜一个位置 $j\in\{1,\dots,Q\}$，其中 $Q$ 是解密查询次数的上界（新查询次数也不超过 $Q$）；
+4. **第 $j$ 次新查询之前**：一律返回 $\perp$；到第 $j$ 次新查询时，把 $(C_j,t_j)$ 作为外部 MAC 游戏的伪造输出并停止。若它确实有效，$R$ 就赢下 MAC 游戏。
 
-1. 在游戏开始前，独立猜一个序号 $i\in\{1,\dots,Q\}$，其中 $Q$ 是 $\mathcal{A}$ 可能询问的次数（多项式界）；
-2. 对前 $i-1$ 次解密查询，采用“摆烂”策略返回 $\perp$；
-3. 第 $i$ 次时，把 $\mathcal{A}$ 产生的 $(C,t)$ 作为对外部 MAC 游戏的伪造输出；
-4. 一旦输出，归约立即停止，不再陪 $\mathcal{A}$ 跑完整个游戏——外部 unforgeability 游戏只关心是否产生新的有效伪造，不关心 $\mathcal{A}$ 最后输出什么。
+若 $\mathcal{A}$ 赢 NV 的概率为 $\delta$，而第一次产生新有效密文的位置落在 $Q$ 个可能位置中，$R$ 猜中第 $j$ 个位置的概率约为 $1/Q$。以下 $\mathrm{Adv}$ 均指相对 $1/2$ 的优势，于是
 
-| 阶段 | 归约器的行为 |
+$$\mathrm{Adv}^{\mathrm{strong\text{-}unf}}_{\mathrm{MAC}}\ \ge\ \frac{\Pr[\mathrm{NV}]}{Q},$$
+
+即
+
+$$\Pr[\mathrm{NV}]\ \le\ Q\cdot \mathrm{Adv}^{\mathrm{strong\text{-}unf}}_{\mathrm{MAC}}.$$
+
+（忽略常数/多项式因子。）所以若 MAC 强不可伪造，则 NV 事件概率可忽略。课堂用“考试前只复习一套卷子，赌考的是这套”的比喻说明：先猜 $j$，猜中就能赢；猜不中则失败。
+
+| 阶段 | 归约器 $R$ 的行为 |
 |---|---|
-| 第 $1$ 到 $i-1$ 次解密查询 | 返回 $\perp$（赌它们都不是 new valid） |
-| 第 $i$ 次解密查询 | 把 $(C_i,t_i)$ 提交给外部 MAC 游戏，作为伪造输出，然后停止 |
-| 第 $i$ 次之后 | 不再模拟 |
+| 第 $1$ 到 $j-1$ 次新解密查询 | 返回 $\perp$（赌它们都不是新有效密文） |
+| 第 $j$ 次新解密查询 | 把 $(C_j,t_j)$ 提交给外部 MAC 游戏，作为伪造输出，然后停止 |
+| 第 $j$ 次之后 | 不再模拟 |
 
-猜中的概率是 $1/Q$，因此归约有 $1/Q$ 的概率成功，带来一个 $Q$ 的损失因子。由于 $Q$ 是多项式，仍可归约到 MAC 的 strong unforgeability。课堂用“考试前只复习一套卷子，赌考的是这套”的比喻说明：先猜 $i$，猜中就能赢；猜不中则失败。
+### 6.5 用 NV 完成 AE 的 CCA 归约
 
-这个技巧的要点：
+有了 $\Pr[\mathrm{NV}]$ 可忽略，就可以把 AE 的 CCA 安全归约到底层加密的 CPA 安全。归约器 $R'$ 从外部获得 CPA 加密 oracle，自己保存 $K_2$：
 
-1. 归约器只掌握一部分能力，不能真的解密所有查询；
-2. 需要猜“首次成功”的位置；
-3. 达到目的后立即抛弃 $\mathcal{A}$，不关心后续。
+- **加密查询**：调用外部 CPA oracle 得到 $C_1$，用 $K_2$ 计算 tag，把 $(C_1,t)$ 与对应明文记入表；
+- **挑战查询**：把 $\mathcal{A}$ 输出的 $m_0,m_1$ 交给外部 CPA 挑战者，得到 $C_1^*$，自己计算 tag，把挑战密文返回给 $\mathcal{A}$；
+- **解密查询**：若密文在表中，返回对应明文；若不在表中，先用 $K_2$ 验证 tag：无效就返回 $\perp$；有效则它就是一条新有效密文，也就是 NV 事件，$R'$ 无法继续模拟，可以中止并算作失败。
 
-### 6.5 教材骨架（整理者补充）
+只要 NV 不发生，$R'$ 对 $\mathcal{A}$ 的解密 oracle 模拟就是完美的。于是
 
-> 以下按 Katz & Lindell §4.8 补全，不是 12-07 课堂原话；课堂说明完整 reduction 留到下一节课。
+$$\mathrm{Adv}^{\mathrm{cca}}_{\mathcal{A},\mathrm{EtM}}(n)\ \le\ \mathrm{Adv}^{\mathrm{cpa}}_{\mathcal{R}',\Pi_{\mathrm{Enc}}}(n)+\Pr[\mathrm{NV}]$$
+
+$$\le\ \mathrm{Adv}^{\mathrm{cpa}}_{\mathcal{R}',\Pi_{\mathrm{Enc}}}(n)+Q(n)\cdot \mathrm{Adv}^{\mathrm{strong\text{-}unf}}_{\mathcal{B},\mathrm{MAC}}(n),$$
+
+其中 $\mathcal{B}$ 是 §6.4 中猜位置的归约。右边两项都随 $n$ 可忽略，因此 Encrypt-then-MAC 是 IND-CCA 安全的。再结合 §6.2 的不可伪造性，EtM 是 AE。
+
+### 6.6 教材骨架与课堂路线（整理者补充）
+
+> 以下按 Katz & Lindell §4.8 补全，用于对照；12-14 的 NV 归约正是“先证明新有效解密查询可忽略，再把 CCA 归约到 CPA”的显式版本。
 
 教材的证明顺序略有不同：
 
@@ -453,7 +479,12 @@ IND-CCA 证明的难点在于：
 2. 于是解密 oracle 实际上“无用”，CCA 安全归约为底层 CPA 安全。
 3. 再结合 MAC 的 EUF-CMA（或 unique tags）证明不可伪造性。
 
-两条路线可以对照着看：课堂用“猜第一次 new valid 伪造”的显式归约；教材用“新有效查询概率可忽略”的混合论证。两者都在处理同一个难点——归约器没有解密密钥，却要模拟解密 oracle。
+两条路线可以对照着看：课堂用“猜第一次 new valid 伪造”的显式归约；教材把它包成“新有效查询概率可忽略”的引理。两者都在处理同一个难点——归约器没有解密密钥，却要模拟解密 oracle。
+
+### 6.7 补充：验证 oracle 与独立密钥
+
+- **强不可伪造与验证 oracle**：12-14 课堂提到，在强不可伪造性下，给攻击者一个 MAC 验证 oracle 与不给，本质上等价（会有一定损失）。理由是 strong UF 已经禁止之前出现过的消息-标签对；验证 oracle 不扩大“新有效对”的范围。课堂只记录了这一结论，未展开形式化证明。
+- **密钥独立**：$K_1$ 与 $K_2$ 必须独立生成；若 $K_1=K_2$，会破坏安全性。课堂提到存在反例，但没有展开具体构造。
 
 ---
 
@@ -469,7 +500,9 @@ IND-CCA 证明的难点在于：
 | AE 定义 | $\mathrm{AE}=\mathrm{IND\text{-}CCA}+\mathrm{unforgeability}$ | [§4.1](#41-两条要求) |
 | AE 不可伪造性 | $\Pr[\mathrm{Dec}_k(C,t)\neq\perp\wedge(C,t)\notin Q_{\mathrm{enc}}]\le\mathrm{negl}(n)$ | [§4.1](#41-两条要求) |
 | Encrypt-then-MAC | $C=\mathrm{Enc}_{K_1}(M),\ t=\mathrm{MAC}_{K_2}(C)$；解密先验 $t$ 再解密 | [§5.3](#53-最终构造encrypt-then-mac) |
-| 归约损失 | 猜中首次伪造位置的概率 $1/Q$，损失因子 $Q$ | [§6.4](#64-关键技巧猜第一次-new-valid-伪造的位置) |
+| NV 游戏 | 接口同 CCA；只要出现“新且有效”的解密查询即赢，与 $b'$ 无关 | [§6.3](#63-难点cpa-oracle-如何模拟-cca-解密-oracle) |
+| NV 概率界 | $\Pr[\mathrm{NV}]\le Q\cdot\mathrm{Adv}^{\mathrm{strong\text{-}unf}}_{\mathrm{MAC}}$ | [§6.4](#64-关键技巧猜第一次-new-valid-伪造的位置) |
+| AE 的 CCA 界 | $\mathrm{Adv}^{\mathrm{cca}}_{\mathrm{AE}}\le\mathrm{Adv}^{\mathrm{cpa}}_{\mathrm{Enc}}+Q\cdot\mathrm{Adv}^{\mathrm{strong\text{-}unf}}_{\mathrm{MAC}}$ | [§6.5](#65-用-nv-完成-ae-的-cca-归约) |
 
 ## 8. 听课重点与易混点
 
@@ -483,6 +516,8 @@ IND-CCA 证明的难点在于：
 8. **strong UF 与教材的 EUF-CMA 不矛盾**：确定性 MAC 下普通 UF 与 strong UF 等价；随机化 MAC 时 strong UF 更强。教材 Construction 4.17 另加 unique tags，是为了处理“同一密文多种合法标签”的情况；写证明时不要把两套条件混在一起。
 9. **猜位置的损失是多项式**：$1/Q$ 的成功概率、$Q$ 的损失因子，只要 $Q$ 是多项式，归约仍然有效。
 10. **padding oracle 是“受限解密 oracle”**：CCA 给它升级成完整的解密 oracle；理解这一点，就能明白为什么 11-30 的 padding oracle 会自然引出 12-07 的 CCA 定义。
+11. **NV 不是新的安全目标**：NV 只是证明桥梁；它的胜利条件与 $b'$ 无关，所以挑战者可以中途停止。最终要证的仍是 IND-CCA 与不可伪造。
+12. **两份归约的密钥分工不同**：证 NV 概率小的归约保存 $K_1$，向外部 MAC oracle 问 tag；证 CCA 的归约保存 $K_2$，向外部 CPA oracle 问加密。不要把两份归约的密钥混在一起。
 
 ## 9. 复习清单
 
@@ -498,22 +533,25 @@ IND-CCA 证明的难点在于：
 - [ ] 普通 UF 与 strong UF 的区别是什么？确定性 MAC 下为什么等价？（[§4.3](#43-普通不可伪造与强不可伪造)）
 - [ ] 两次失败尝试各自的问题是什么？为什么最终要“先加密、再对密文做 MAC”？（[§5](#5-构造-ae两次失败与-encrypt-then-mac)）
 - [ ] 写出 Encrypt-then-MAC 的加密与解密流程，说明密钥独立和错误统一的作用。（[§5.3](#53-最终构造encrypt-then-mac)）
-- [ ] 不可伪造性如何直接归约到 MAC？IND-CCA 的归约难在哪里？（[§6.2](#62-不可伪造性直接归约)、[§6.3](#63-ind-cca没有解密密钥怎么办)）
+- [ ] 不可伪造性如何直接归约到 MAC？IND-CCA 的归约难在哪里？（[§6.2](#62-不可伪造性直接归约)、[§6.3](#63-难点cpa-oracle-如何模拟-cca-解密-oracle)）
+- [ ] 定义 NV 游戏：它和 CCA 的接口、胜负条件有什么区别？为什么可以中途退出？（[§6.3](#63-难点cpa-oracle-如何模拟-cca-解密-oracle)）
 - [ ] “猜第一次 new valid 伪造”的技巧是什么？为什么损失因子 $Q$ 仍可接受？（[§6.4](#64-关键技巧猜第一次-new-valid-伪造的位置)）
+- [ ] 如何用 NV 把 AE 的 CCA 安全归约到底层 CPA 安全？两份归约各掌握哪把密钥？（[§6.5](#65-用-nv-完成-ae-的-cca-归约)）
 
 ## 10. 关联知识点
 
-- MAC 的语法、EUF-CMA、CBC-MAC 与变长拼接攻击——见 [`06_消息认证码MAC.md`](06_消息认证码MAC.md)。
+- MAC 的语法、EUF-CMA、强不可伪造与 CBC-MAC——见 [`06_消息认证码MAC.md`](06_消息认证码MAC.md)。
+- 哈希函数的抗碰撞性与密钥化哈希族——见 [`08_哈希函数与Merkle-Damgård结构.md`](08_哈希函数与Merkle-Damgård结构.md)。
 - 更强安全性的阶梯（EAV → CPA → CCA）与考试大纲第 3 条——见 [`13_考试范围与复习要点.md`](13_考试范围与复习要点.md)。
 - ElGamal 的可延展性与“为什么它不是 CCA 安全”——见 [`11_公钥加密与ElGamal.md`](11_公钥加密与ElGamal.md#3-公钥加密里的安全性定义eav--ind-cpa)。
 - 教材：§3.7（CCA 定义）、§4.8（CPA + MAC ⇒ CCA）、§4.9（三种组合方式与 encrypt-then-authenticate）。
 
 ## 11. 来源与延伸阅读
 
-- **主要来源**：2026-11-30 与 2026-12-07 课堂记录，原始文件分别是 `class_documentation/origin/2026-11-30.md` 和 `class_documentation/origin/2026-12-7.md`；整理稿见 `class_documentation/class_documentation.md` 的 11.30、12.7 两节。
+- **主要来源**：2026-11-30、2026-12-07 与 2026-12-14 课堂记录，原始文件分别是 `class_documentation/origin/2026-11-30.md`、`class_documentation/origin/2026-12-7.md` 和 `class_documentation/origin/2026-12-14.md`；整理稿见 `class_documentation/class_documentation.md` 的 11.30、12.7、12.14 三节。
 - **教材（核对用）**：Katz & Lindell, *Introduction to Modern Cryptography*（2007 年第 1 版）**§3.7**、**§4.8–§4.9**。
-- **延伸内容**：§2 的逐字节 padding oracle 步骤按 11-30 课堂记录与标准攻击补全；§4.4 的理想预言机视角来自早期课程笔记；§5.4 与 §6.5 的教材定理编号和证明骨架来自教材。12-07 课堂只给了 Encrypt-then-MAC 的归约思路，完整 reduction 留到下一节课。
+- **延伸内容**：§2 的逐字节 padding oracle 步骤按 11-30 课堂记录与标准攻击补全；§4.4 的理想预言机视角来自早期课程笔记；§5.4 与 §6.6 的教材定理编号和证明骨架来自教材。
 - **待确认**：
   - 12-07 记录中“尝试 1”的措辞（“MAC 放在外面/先解密再验 MAC”）与标准分类不完全一致，本笔记按 encrypt-and-authenticate 整理，具体课堂原意待核对。
   - strong PRP“CCA 安全但不是 AE”的例子，记录只给了直觉，没有给出完整构造与安全性证明。
-  - 归约器“掌握一半密钥”的具体密钥分配没有展开，需等下一节课的完整 reduction 核对。
+  - 12-14 提到的 $K_1=K_2$ 反例、强不可伪造下验证 oracle 等价性的形式化证明没有展开。

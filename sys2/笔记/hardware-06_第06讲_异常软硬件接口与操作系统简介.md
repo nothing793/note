@@ -169,7 +169,11 @@ CSR 指令的通用格式（p.10）：
 |  | 7 | Store/AMO access fault |
 | Lowest | 5 | Load access fault |
 
-> **待确认**：表中异常码 `3` 出现多次（Instruction address breakpoint、Environment break、Load/Store/AMO address breakpoint），讲义未解释如何区分；引用时以教材 / 特权规范为准。
+> 表中异常码 `3` 出现多次（Instruction address breakpoint、Environment break、Load/Store/AMO address breakpoint），讲义未解释如何区分。
+> 异常码 3 在 RISC-V 中确实对应三种不同情况，它们共享同一个 `mcause` 编码，但可以通过 **`mtval`（或 `stval`）寄存器的值**以及**触发时的上下文**来区分。
+>   **指令地址断点（Instruction address breakpoint）**：`mtval` 通常保存**触发断点的指令地址（PC）**。
+>   **加载/存储/AMO 地址断点（Load/Store/AMO address breakpoint）**：`mtval` 通常保存**触发断点的访存目标地址**。
+>   **环境断点（Environment break / EBREAK）**：`mtval` 通常为 **0**（或由软件自行设置，硬件一般不写入有效地址）。
 
 ### 1.8 CSR 指令（p.14）【讲义】
 
@@ -704,20 +708,19 @@ p.48 用 Procedure A / Procedure B 两个目标模块演示：合并 text / data
 
 ### 6.2 待确认清单
 
-1. **p.4 的 SEPC / SCAUSE 与 p.11–18 的 mepc / mcause**：前者是 Supervisor 级 CSR，后者是 Machine 级 CSR；讲义混用。按 RISC-V 规范，M 模式异常用 `mepc/mcause`，S 模式用 `sepc/scause`。本文在 M 模式流程中以 `mepc/mcause` 为准。
-2. **p.4 的「64 bits」**：RISC-V 的 CSR 位宽取决于实现（RV32/RV64），`mcause` 在 RV32 上为 32 位；讲义按 64 位描述，可能是面向 RV64。引用时注意。
-3. **p.12 的 `INT` 列**：讲义表头写作 `INT`，实际是 `mcause` 的 Interrupt 位；`1` 为中断、`0` 为异常。表中 `0/3` 同时出现 Breakpoint 与 Load/Store/AMO address breakpoint，需对照完整表。
-4. **p.13 的异常码 3 重复**：Instruction address breakpoint、Environment break、Load/Store/AMO address breakpoint 都写 3，讲义未解释区分方式；以特权规范为准。
-5. **p.16 的 `mstatus.mpp ← mp, mp ← 11`**：讲义用 `mp` 表示当前特权级、`mpp` 表示之前特权级；不同版本的 CSR 字段名可能写作 `MPP` / `MPP`，以规范为准。
-6. **p.19 的向量表地址**：讲义只给「未定义操作码 `00 0100 0000two`」「硬件故障 `01 1000 0000two`」两个例子，未给完整表；不要据此推断所有 cause 的偏移。
-7. **p.24–25 的 SEPC 值**：图中 SEPC 写入 `4c`（出错 `add` 的地址），与「精确异常返回到出错指令」一致；若题目按「返回到下一条」问，需看清是 exception 还是 interrupt（p.16 写 `pc` vs `pc+4`）。
-8. **p.39 / p.44 的 `muli` / `multi`**：RISC-V 标准乘法指令是 `mul`；`muli` / `multi` 可能是伪指令或讲义笔误，考试以教材 / 汇编器为准。
-9. **p.44 的机器码**：讲义给出三条 32 位编码，但 `multi` 不是标准 RISC-V 指令，其编码需按实际汇编器展开结果核对；不要直接把图中的位串当作标准 `mul` 编码。
-10. **p.46 的目标模块图**：图中 `Object file header` 与 `Text segment` 的表格有重叠，部分字段（如 `Procedure A`、`100hex`）以讲义原图为准；本文只保留字段含义。
-11. **p.48 的链接例子**：左上角有一个多余的蓝色矩形遮挡了标题，疑似模板残留；不影响 Procedure A/B 的合并逻辑。
-12. **p.51 的页脚写成 `§1.9.2 Translating and Starting a Program`**：与本节 `§6.2` 不一致，疑为沿用旧版章节号；本文按 `§6.2` 称呼。
-13. **p.58 的「response time < 1 second」**：讲义给的是分时系统的经验值，不是硬性标准；不同系统可能不同。
-14. **p.65 的 Protection / Security**：讲义把两者分开定义；考试时不要混用「保护」与「安全」。
+1. **p.4 的「64 bits」**：RISC-V 的 CSR 位宽取决于实现（RV32/RV64），`mcause` 在 RV32 上为 32 位；讲义按 64 位描述，可能是面向 RV64。引用时注意。
+2. **p.12 的 `INT` 列**：讲义表头写作 `INT`，实际是 `mcause` 的 Interrupt 位；`1` 为中断、`0` 为异常。表中 `0/3` 同时出现 Breakpoint 与 Load/Store/AMO address breakpoint，需对照完整表。
+3. **p.13 的异常码 3 重复**：Instruction address breakpoint、Environment break、Load/Store/AMO address breakpoint 都写 3，讲义未解释区分方式；以特权规范为准。
+4. **p.16 的 `mstatus.mpp ← mp, mp ← 11`**：讲义用 `mp` 表示当前特权级、`mpp` 表示之前特权级；不同版本的 CSR 字段名可能写作 `MPP` / `MPP`，以规范为准。
+5. **p.19 的向量表地址**：讲义只给「未定义操作码 `00 0100 0000two`」「硬件故障 `01 1000 0000two`」两个例子，未给完整表；不要据此推断所有 cause 的偏移。
+6. **p.24–25 的 SEPC 值**：图中 SEPC 写入 `4c`（出错 `add` 的地址），与「精确异常返回到出错指令」一致；若题目按「返回到下一条」问，需看清是 exception 还是 interrupt（p.16 写 `pc` vs `pc+4`）。
+7. **p.39 / p.44 的 `muli` / `multi`**：RISC-V 标准乘法指令是 `mul`；`muli` / `multi` 可能是伪指令或讲义笔误，考试以教材 / 汇编器为准。
+8. **p.44 的机器码**：讲义给出三条 32 位编码，但 `multi` 不是标准 RISC-V 指令，其编码需按实际汇编器展开结果核对；不要直接把图中的位串当作标准 `mul` 编码。
+9.  **p.46 的目标模块图**：图中 `Object file header` 与 `Text segment` 的表格有重叠，部分字段（如 `Procedure A`、`100hex`）以讲义原图为准；本文只保留字段含义。
+10. **p.48 的链接例子**：左上角有一个多余的蓝色矩形遮挡了标题，疑似模板残留；不影响 Procedure A/B 的合并逻辑。
+11. **p.51 的页脚写成 `§1.9.2 Translating and Starting a Program`**：与本节 `§6.2` 不一致，疑为沿用旧版章节号；本文按 `§6.2` 称呼。
+12. **p.58 的「response time < 1 second」**：讲义给的是分时系统的经验值，不是硬性标准；不同系统可能不同。
+13. **p.65 的 Protection / Security**：讲义把两者分开定义；考试时不要混用「保护」与「安全」。
 
 ### 6.3 原始资料与图片
 

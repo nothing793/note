@@ -1,8 +1,9 @@
-# 计算机系统Ⅱ PTA 机考复习资料（软件优先版）
+# 计算机系统Ⅱ PTA 机考复习资料（软件部分·C 语言）
 
-> 适用：PTA 在线判题，软件题为主，硬件题不确定。
-> 复习顺序：软件 70%，概念 20%，硬件保底 10%。
-> PTA 不提供本地仓库、Docker、QEMU、GDB。下面代码按“题面给接口，自己补实现”写，不依赖 `core_struct.vh`、`sbi.h`、`private_kdefs.h`。
+> 适用：2026 PTA 机考；**只涉及软件部分，共 3 题，使用 C 语言**。
+> 复习顺序：软件题模板 85%，软件概念 15%；不涉及 Verilog / 硬件流水线题。
+> PTA 不提供本地仓库、Docker、QEMU、GDB。下面代码按“题面给接口，自己补实现”写，不依赖课程头文件；如果题面给了结构体、宏或函数签名，以题面为准。
+> 更新日期：2026-12-15
 
 ## 0. 先判断题目类型
 
@@ -11,13 +12,13 @@
 | 函数题 | 题面给函数签名和全局变量，要求补函数 | 不要带 `main`，不要多打印，按签名返回 |
 | 完整程序题 | 要求读输入、写输出 | 严格按输入输出格式，先对样例 |
 | 程序填空 | 给代码挖空 | 看上下文变量名、类型、缩进，填最小改动 |
-| 简答/概念 | 问 CSR、流水线、调度 | 先写结论，再写一两句原因 |
+| 简答/概念 | 问 CSR、trap、调度、页分配 | 先写结论，再写一两句原因 |
 
-时间建议：读题 5 分钟，写代码 40–50 分钟，编译/对样例 20 分钟，调试 20 分钟，检查 15 分钟。
+时间建议（按 3 题、2 小时模拟，以考试通知为准）：读题 10 分钟，写代码 60–70 分钟，编译/对样例 20 分钟，调试 15–20 分钟，检查 10 分钟。
 
 ---
 
-# 一、软件题四大题型
+# 一、软件题五类模板（全部 C 语言）
 
 ## 1.1 最高频：线程调度模拟
 
@@ -261,7 +262,7 @@ void free_pages_bitmap(void *addr) {
 
 ---
 
-## 1.3 高频：RISC-V 指令译码 / 立即数
+## 1.3 备选：RISC-V 指令译码 / 立即数（C 模拟）
 
 **题目特征**：输入 32 位指令，输出 opcode、rd、funct3、rs1、rs2、funct7、imm；或只要求某一种立即数。
 
@@ -320,7 +321,7 @@ void decode(uint32_t inst) {
 
 ## 1.4 中高频：trap 帧 / CSR / SBI
 
-**题目特征**：给 trap 帧布局或 `_traps` 骨架，要求填空/写保存恢复；或问 CSR 位、`sret`、SBI 调用约定。
+**题目特征**：给 trap 帧布局或 C 模拟函数，要求补全保存/恢复；或问 CSR 位、`sret`、SBI 调用约定。机考用 C 语言作答，汇编只作理解背景，不要求提交。
 
 **trap 帧偏移**：
 
@@ -343,28 +344,12 @@ void decode(uint32_t inst) {
 | 112 | x16 a6 | 240 | sepc |
 | 120 | x17 a7 | 248 | 原 sp |
 
-**`_traps` 关键行（填空答案）**：
+**保存 / 恢复顺序（理解用；机考按 C 实现）**：
 
-```asm
-addi sp, sp, -256
-sd   x1,   0(sp)
-sd   x3,   8(sp)
-sd   x4,  16(sp)
-sd   x5,  24(sp)
-# ... x6 ~ x31 依次 32 ~ 232
-addi t0, sp, 256
-sd   t0, 248(sp)
-csrr t0, sepc
-sd   t0, 240(sp)
-csrr a0, scause
-csrr a1, sepc
-call trap_handler
-ld   t0, 240(sp)
-csrw sepc, t0
-# ... 恢复 x1, x3 ~ x31
-ld   sp, 248(sp)
-sret
-```
+1. 分配 256 B trap 帧，保存 x1、x3–x31；x0 不保存。
+2. 原 `sp` 存 248，`sepc` 存 240；`sp` 最后恢复。
+3. 进入 `trap_handler` 时以 `scause`、`sepc` 为参数；返回前如需跳过异常指令，`sepc += 4`（时钟中断不跳过）。
+4. 恢复 x1、x3–x31，再恢复 `sp` 和 `sepc`，执行 `sret`。
 
 **C 模拟保存/恢复**：
 
@@ -433,7 +418,7 @@ void restore_trap_frame(const struct trap_frame *f, uint64_t *x, uint64_t *sepc,
 - 异常返回如果要跳过指令，改 `sepc`（例如 `sepc += 4`）；时钟中断不要跳过。
 - `stvec` 没对齐，低两位不是 00。
 - `sie` 和 `sstatus` 的位写反。
-- `printk` 用 `%x` 打印 64 位 `scause`，只出低 32 位。
+- 打印 64 位 `scause` 要用 `%llx` / `PRIx64`；`%x` 默认只处理 32 位，容易截断。
 
 ---
 
@@ -441,7 +426,7 @@ void restore_trap_frame(const struct trap_frame *f, uint64_t *x, uint64_t *sepc,
 
 **题目特征**：不调用 `printf`，实现 `%d/%u/%x/%s/%c/%%`；或实现 `memset`、`strnlen`、`memcpy`。
 
-**简化 printk**：
+**简化 printk**（下面按调用方传 `long long` / `unsigned long long` 写；若题面按标准 C 传 `int` / `unsigned int`，把对应的 `va_arg` 类型改掉）：
 
 ```c
 #include <stdarg.h>
@@ -534,139 +519,47 @@ void *memcpy(void *dst, const void *src, size_t n) {
 
 ---
 
-# 二、概念题 / 填空题
+# 二、软件相关概念 / 填空题
 
-1. **六级流水线各段**：IF1 发取指，IF2 收指令，ID 译码/读寄存器，EXE 计算/解析分支/发访存，MEM 完成访存，WB 写回/提交。
-2. **forwarding 优先级**：EXE > MEM > WB；x0 不参与。
-3. **load-use**：load 的数据在 MEM 末尾才回来；消费者在 ID 时要停到数据可用。
-4. **flush**：清年轻指令的 valid；当前 EXE 的分支/JAL/JALR 继续写回。
-5. **BHT 2-bit**：00/01 不跳，10/11 跳；taken 加一，not-taken 减一，饱和。
-6. **BTB**：index 取 PC 低位，tag 取 PC 高位；预测 taken 时用 target。
-7. **ret 的局限**：目标来自 `ra`，同一 PC 对不同调用点有不同目标；RAS 用栈解决。
-8. **trap 帧**：x1、x3–x31、sepc、原 sp；x0 不保存；sp 最后恢复。
-9. **CSR**：`sstatus.SIE=bit1`，`sie.STIE=bit5`，`stvec` 4 字节对齐，时钟中断 `scause=0x8000000000000005`。
-10. **sret**：PC 从 `sepc` 恢复，SIE 从 `SPIE` 恢复，特权级从 `SPP` 恢复。
-11. **__switch_to**：只保存 `ra`、`sp`、`s0–s11`；caller-saved 已由 trap 保存。
-12. **schedule**：先找最大 counter；全 0 才重置；重置后要再扫一遍；用 `>`。
-13. **页分配**：PCB 在页低地址，栈在页高地址；`sp = page + PGSIZE`。
-14. **启动栈**：lab6 用 `.bss.stack`，`sp = _sbss`；不要用 `_ekernel + 4 KiB`，会被 `mm_init` 覆盖。
-15. **SBI**：`eid->a7`，`fid->a6`，参数 `a0–a5`，返回 `a0=error`、`a1=value`。
-16. **启动链**：M-mode OpenSBI → S-mode 内核 `0x80200000` → 设栈/`stvec`/`sie`/时钟 → 开 `sstatus.SIE` → `start_kernel`。
-17. **MIDELEG/MEDELEG**：分别委托中断/异常给 S-mode；lab5 依赖 `MIDELEG[5]`（STI）。
-18. **无 M 扩展**：乘除法走 `lib/muldi3.S`、`lib/div.S` 的 `__muldi3`/`__udivdi3`/`__umoddi3`；或 trap-and-emulate。
-19. **`-march=rv64ia_zicsr_zifencei`**：RV64I + 原子 + CSR + 指令流屏障；没有 M 扩展。
-20. **`-mcmodel=medany`**：`la` 用 PC 相对寻址，代码可放在任意 2 GiB 范围。
-
----
-
-# 三、硬件保底（不确定是否有）
-
-如果 PTA 出现硬件题，最可能是“给端口，补一个小模块”，而不是完整流水线。优先看这三类：
-
-## 3.1 ALU
-
-```verilog
-module alu (
-    input  [63:0] a,
-    input  [63:0] b,
-    input  [3:0]  op,
-    output reg [63:0] y
-);
-    wire [31:0] addw = a[31:0] + b[31:0];
-    wire [31:0] subw = a[31:0] - b[31:0];
-    wire [31:0] sllw = a[31:0] << b[4:0];
-    wire [31:0] srlw = a[31:0] >> b[4:0];
-    wire [31:0] sraw = $signed(a[31:0]) >>> b[4:0];
-
-    always @(*) begin
-        case (op)
-            4'd0:  y = a + b;
-            4'd1:  y = a - b;
-            4'd2:  y = a & b;
-            4'd3:  y = a | b;
-            4'd4:  y = a ^ b;
-            4'd5:  y = {63'b0, ($signed(a) < $signed(b))};
-            4'd6:  y = {63'b0, (a < b)};
-            4'd7:  y = a << b[5:0];
-            4'd8:  y = a >> b[5:0];
-            4'd9:  y = $signed(a) >>> b[5:0];
-            4'd10: y = {{32{addw[31]}}, addw};
-            4'd11: y = {{32{subw[31]}}, subw};
-            4'd12: y = {{32{sllw[31]}}, sllw};
-            4'd13: y = {32'b0, srlw};
-            4'd14: y = {{32{sraw[31]}}, sraw};
-            default: y = 64'b0;
-        endcase
-    end
-endmodule
-```
-
-## 3.2 Forwarding
-
-```verilog
-module forwarding (
-    input  [4:0]  rs1, rs2,
-    input  [63:0] reg1, reg2,
-    input         exe_we,
-    input  [4:0]  exe_rd,
-    input  [63:0] exe_data,
-    input         mem_we,
-    input  [4:0]  mem_rd,
-    input  [63:0] mem_data,
-    input         wb_we,
-    input  [4:0]  wb_rd,
-    input  [63:0] wb_data,
-    output reg [63:0] out1, out2
-);
-    always @(*) begin
-        if (exe_we && exe_rd != 5'd0 && exe_rd == rs1) out1 = exe_data;
-        else if (mem_we && mem_rd != 5'd0 && mem_rd == rs1) out1 = mem_data;
-        else if (wb_we && wb_rd != 5'd0 && wb_rd == rs1) out1 = wb_data;
-        else out1 = reg1;
-
-        if (exe_we && exe_rd != 5'd0 && exe_rd == rs2) out2 = exe_data;
-        else if (mem_we && mem_rd != 5'd0 && mem_rd == rs2) out2 = mem_data;
-        else if (wb_we && wb_rd != 5'd0 && wb_rd == rs2) out2 = wb_data;
-        else out2 = reg2;
-    end
-endmodule
-```
-
-## 3.3 load-use 冲突
-
-```verilog
-module hazard (
-    input  [4:0] rs1_id, rs2_id,
-    input        idexe_memread,
-    input  [4:0] idexe_rd,
-    output reg   stall
-);
-    always @(*) begin
-        stall = idexe_memread &&
-                (idexe_rd != 5'd0) &&
-                ((idexe_rd == rs1_id) || (idexe_rd == rs2_id));
-    end
-endmodule
-```
-
-如果还有时间，再看 BHT/BTB 和 flush；完整代码在 `PTA机考复习资料.md` 的硬件章节。硬件题不要花超过 15 分钟复习，软件题才是主战场。
+1. **trap 帧**：x1、x3–x31、sepc、原 sp；x0 不保存；sp 最后恢复。
+2. **CSR**：`sstatus.SIE = bit1 = 0x2`，`sie.STIE = bit5 = 0x20`，`stvec` 4 字节对齐（低 2 位 00），时钟中断 `scause = 0x8000000000000005`。
+3. **sret**：PC ← `sepc`，SIE ← `SPIE`，特权级 ← `SPP`。
+4. **__switch_to**：只保存 `ra`、`sp`、`s0–s11`；caller-saved 已由 trap 保存。
+5. **schedule**：先找最大 counter；全 0 才重置为 priority；重置后必须再扫一遍；用 `>` 不用 `>=`。
+6. **do_timer**：当前任务 `counter > 0` 则减一；减到 0 调用 `schedule`；idle 的 counter 为 0。
+7. **页分配**：PCB 在页低地址，栈在页高地址；`sp = page + PGSIZE`；页大小 4 KiB，地址需对齐。
+8. **空闲链表**：`free_pages` 先把地址向下对齐，再把页头当 `next` 指针；`alloc_page` 从链表头取，空链表返回 `NULL`。
+9. **启动栈**：lab6 用 `.bss.stack`，`sp = _sbss`；不要用 `_ekernel + 4 KiB`，会被 `mm_init` 覆盖。
+10. **SBI**：`eid -> a7`，`fid -> a6`，参数 `arg0..arg5 -> a0..a5`，返回 `a0 = error`、`a1 = value`。
+11. **启动链**：M-mode OpenSBI → S-mode 内核 `0x80200000` → 设栈 / `stvec` / `sie` / 时钟 → 开 `sstatus.SIE` → `start_kernel`。
+12. **MIDELEG / MEDELEG**：分别把中断 / 异常委托给 S-mode；lab5 依赖 `MIDELEG[5]`（STI）。
+13. **无 M 扩展**：乘除法走 `lib/muldi3.S`、`lib/div.S` 的 `__muldi3` / `__udivdi3` / `__umoddi3`，或 trap-and-emulate。
+14. **`-march=rv64ia_zicsr_zifencei`**：RV64I + 原子 + CSR + 指令流屏障；没有 M 扩展。
+15. **`-mcmodel=medany`**：`la` 用 PC 相对寻址，代码可放在任意 2 GiB 范围。
+16. **C 变参**：`va_start` / `va_arg` / `va_end` 成对使用；`va_arg` 的类型必须与调用方实际传入的类型一致。
+17. **C 格式符**：`uint64_t` 用 `%llu`（强转 `unsigned long long`）或 `<inttypes.h>` 的 `PRIu64`；`%x` 默认按 32 位处理，打印 64 位用 `%llx` / `PRIx64`。
+18. **有符号右移**：指令字段和位拼接用 `uint32_t` / `uint64_t`；有符号右移会做算术移位，容易拼错。
+19. **sign_extend**：`bits = 32` 时必须特判，避免 `1u << 32` 未定义行为。
+20. **空闲链表 vs 位图**：空闲链表分配释放 O(1)；位图按位标记，查找 O(N)，释放时要检查下标边界。
 
 ---
 
-# 四、PTA 现场流程
+# 三、PTA 现场流程
 
-1. 读题：先找函数签名、全局变量、输入输出格式。
+1. 读题：先确认是函数题还是完整程序题，找函数签名、全局变量、输入输出格式；机考 3 题均为 C 语言软件题，不要花时间写 Verilog。
 2. 写代码：先写主路径，边界留到最后。
 3. 编译：先修第一个错误；PTA 只显示前几条。
 4. 对样例：逐字符比对输出，注意空格、换行、大小写。
 5. WA 时：检查数组边界、`uint64_t` 格式、`rand` 序列、是否多打印。
-6. 时间不够：先保证编译通过和主路径，再补边界。
+6. 时间不够：先保证编译通过和主路径，再补边界；3 题都要留时间过样例，不要死磕一题。
 
 ---
 
-# 五、两小时模拟
+# 四、三题模拟（C 语言·软件部分）
 
-## 软件题（按 70 分钟）
+按 2 小时模拟（以考试通知为准）。机考共 3 题，全部用 C 语言完成。下面 3 题分别覆盖调度、内存、trap 三条主线；指令译码和 `printk` 作为备选题型见 1.3、1.5。
+
+## 题 1：线程调度模拟（约 35 分钟）
 
 给 `struct task_struct` 和 `task[]`，要求：
 
@@ -677,23 +570,42 @@ endmodule
 
 答案见 1.1。
 
-## 硬件题（如果有，按 30 分钟）
+## 题 2：页分配器（约 30 分钟）
 
-给 `alu` 和 `forwarding` 的端口，要求实现 RV64I ALU 和 EXE/MEM/WB 前递，排除 x0。
+给一块 `mem[PHY_SIZE]`，页大小 4 KiB，要求：
 
-答案见 3.1、3.2。
+1. 实现 `mm_init`，把所有页挂到空闲链表；
+2. 实现 `alloc_page`，空链表返回 `NULL`；
+3. 实现 `free_pages`，先向下对齐再回收；
+4. 说明 `mm_init` 的起止地址如何避免越界。
 
-## 检查（按 15 分钟）
+答案见 1.2。
 
-- 软件：输出格式、数组边界、`uint64_t`、`rand`、函数题是否带 main。
-- 硬件：端口名/位宽、x0、移位量、符号扩展、case default、reset。
+## 题 3：trap 帧 / CSR / SBI（约 25 分钟）
+
+要求用 C 语言：
+
+1. 按 256 字节布局实现 `save_trap_frame` 和 `restore_trap_frame`；
+2. 说明 x0、sp、sepc 的位置；
+3. 简答 `sstatus.SIE`、`sie.STIE`、时钟中断 `scause` 的值，以及 `sret` 恢复哪些状态。
+
+答案见 1.4。
+
+## 备选题型
+
+- RISC-V 指令译码 / 立即数（C 位运算）：见 1.3。
+- 简化 `printk` / 字符串函数：见 1.5。
+
+## 检查（约 15 分钟）
+
+- 输出格式、数组边界、`uint64_t` 打印、`rand` 序列、函数题是否带 `main`。
+- 每题是否至少过了样例；没有编译错误再优化。
 
 ---
 
-# 六、最后检查
+# 五、最后检查
 
-- 软件题优先保证 `task_init` / `schedule` / `do_timer` / 页分配器 / 指令译码这四类能默写。
-- 概念题优先背 CSR 位、trap 帧偏移、`__switch_to` 的 14 个寄存器、`schedule` 两遍扫描。
-- 硬件题只保底 ALU、forwarding、load-use；不要为了硬件丢掉软件的时间。
+- 3 题均为 C 语言软件题：先保证 `task_init` / `schedule` / `do_timer`、页分配器、trap 帧保存/恢复三类主干能默写；指令译码和 `printk` 作为备选。
+- 概念题优先背 CSR 位、trap 帧偏移、`__switch_to` 的 14 个寄存器、`schedule` 两遍扫描、页分配对齐。
+- 代码检查：函数题不带 `main`、`#include` 齐全、`%llu` / `PRIu64` 格式符正确、数组边界、没有调试输出。
 - PTA 上不要输出调试信息；样例通过后再提交。
-
