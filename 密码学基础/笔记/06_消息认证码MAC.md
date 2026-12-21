@@ -145,13 +145,13 @@ $$\mathrm{Vrfy}(sk,M^*,t^*)=1\ \wedge\ (M^*,t^*)\notin Q_{\text{pair}}.$$
 
 1. **验证算法可被 Mac 重算**：
 
-   $$\mathrm{Vrfy}(sk,M,t)=1\iff \mathrm{Mac}(sk,M)=t.$$
+   $\mathrm{Vrfy}(sk,M,t)=1\iff \mathrm{Mac}(sk,M)=t.$
 
    因此 $\mathrm{Vrfy}$ 可以由 $\mathrm{Mac}$ 模拟，不需要额外给攻击者验证 oracle。
 
 2. **普通不可伪造与强不可伪造等价**：若 MAC 是确定性的，同一消息的标签唯一。如果 $M^*$ 已经查询过，那么其唯一标签 $t^*$ 也已经知道；攻击者不可能给出同消息的新标签。所以在确定性 MAC 下，
 
-   $$\text{普通不可伪造}\iff\text{强不可伪造}.$$
+   $\text{普通不可伪造}\iff\text{强不可伪造}.$
 
 课堂因此说：确定性 MAC 有好处，定义更简单，构造中也更偏好确定性 MAC。对于随机化 MAC，课堂表示一般更偏好强不可伪造定义，并提到后续讲 AE 时会形式化证明相关等价/归约。
 
