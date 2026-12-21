@@ -1,9 +1,10 @@
 # 计算机系统Ⅱ PTA 机考复习资料（软件部分·C 语言）
 
-> 适用：2026 PTA 机考；**只涉及软件部分，共 3 题，使用 C 语言**。
-> 复习顺序：软件题模板 85%，软件概念 15%；不涉及 Verilog / 硬件流水线题。
+> 适用：2026 PTA 机考；**只涉及软件部分，使用 C 语言**。
+> **2026-12-18 课堂最新口径**：最终定为 **2 题**：`clone` 系统调用 + `scheduling`。每题约 1 小时，共 2 小时；每题代码量约 10–15 行；题面带分步 hint，现场可编译、提供样例，按 OJ 方式测试；下周五（12-25）再详细说明。原“3 题”版本中的其余模板保留为备选。
+> 复习顺序：先看 §1.1（scheduling）与 §1.2（clone 系统调用）；§1.3–§1.6 的页分配、译码、trap、printk 保留作备选；软件概念填空见第二节。
 > PTA 不提供本地仓库、Docker、QEMU、GDB。下面代码按“题面给接口，自己补实现”写，不依赖课程头文件；如果题面给了结构体、宏或函数签名，以题面为准。
-> 更新日期：2026-12-15
+> 更新日期：2026-12-18
 
 ## 0. 先判断题目类型
 
@@ -14,13 +15,15 @@
 | 程序填空 | 给代码挖空 | 看上下文变量名、类型、缩进，填最小改动 |
 | 简答/概念 | 问 CSR、trap、调度、页分配 | 先写结论，再写一两句原因 |
 
-时间建议（按 3 题、2 小时模拟，以考试通知为准）：读题 10 分钟，写代码 60–70 分钟，编译/对样例 20 分钟，调试 15–20 分钟，检查 10 分钟。
+时间建议（按 2 题、2 小时，以考试通知为准）：读题 10–15 分钟，写代码 60–70 分钟，编译/对样例 20 分钟，调试 15–20 分钟，检查 10 分钟。
 
 ---
 
-# 一、软件题五类模板（全部 C 语言）
+# 一、软件题模板（2026 最终两题优先，全部 C 语言）
 
-## 1.1 最高频：线程调度模拟
+## 1.1 必考：线程调度模拟
+
+> 2026-12-18 课堂：`scheduling` 是最终两题之一；老师提示出题思路仿照实验，并让再看 Linux 0.11 的调度代码（`schedule()` 两遍扫描、`do_timer()` 减 counter、`switch_to`；课程笔记见 `笔记/os-04_第04讲_调度入门与Linux调度代码演进.md` §2）。
 
 **题目特征**：给 `struct task_struct`、`NR_TASKS`、`PRIORITY_MIN/MAX`，要求实现 `task_init`、`do_timer`、`schedule`，输出 `SET` / `switch to`。
 
@@ -181,7 +184,191 @@ if (task[i]->state == TASK_RUNNING &&
 
 ---
 
-## 1.2 高频：页分配器
+## 1.2 必考：clone 系统调用
+
+> 2026-12-18 课堂：`clone` 系统调用是最终两题之一。老师提到会涉及 `sys_call_table`、`pt_regs` 等上课内容，并强调“返回值放在 `pt_regs` 里”；实际函数签名、参数顺序和 hint 以题面为准。
+
+### 1.2.1 系统调用主干
+
+用户态 → 执行 `syscall` / `svc` / `ecall` → `kernel_entry` 把用户寄存器保存到内核栈上的 `pt_regs` → 取系统调用号，查 `sys_call_table[nr]` → 调用 `sys_clone`（或题面给定的 handler）→ 返回值写回 `pt_regs` 的返回寄存器 → `kernel_exit` 恢复用户态。
+
+不同架构的常见约定（考试以题面为准）：
+
+| 架构 | 系统调用号寄存器 | 返回值寄存器 | `pt_regs` 常见写法 |
+|---|---|---|---|
+| ARM64 | `x8` | `x0` | `regs->regs[0]` |
+| RISC-V | `a7` | `a0` | `regs->a0` / `regs->regs[10]` |
+| x86_64 | `rax` | `rax` | `regs->ax` |
+
+系统调用表就是按调用号索引的函数指针数组：用户只负责把编号和参数放到约定寄存器；内核保存现场后查表调用，返回时把结果写回 `pt_regs`。
+
+### 1.2.2 `clone` 的语义：flags 决定共享什么
+
+`clone()` 既可以创建进程，也可以创建线程，区别就在 `flags`：
+
+| flag | 共享 / 复制的内容 | 不设时的行为 |
+|---|---|---|
+| `CLONE_VM` | 地址空间（`mm_struct`） | 子进程有独立地址空间（写时复制） |
+| `CLONE_FS` | 文件系统信息（root、cwd、umask） | 复制一份 `fs_struct` |
+| `CLONE_FILES` | 打开文件描述符表（`files_struct`） | 复制一份文件描述符表 |
+| `CLONE_SIGHAND` | 信号处理函数（`sighand_struct`） | 子进程有独立的信号处理 |
+| `CLONE_THREAD`（补充） | 同一线程组（共享 `tgid`） | 新进程（新 `tgid`） |
+
+**课堂 `CLONE_VM` 演示**：父进程 buffer 写 `hello from parent`，`clone` 执行的子函数把 buffer 改成 `hello from child`：
+
+- 加 `CLONE_VM`：父子共享地址空间，父进程看到 `hello from child`；
+- 不加 `CLONE_VM`：子进程改自己的地址空间，父进程仍看到 `hello from parent`。
+
+### 1.2.3 返回值：父进程得到子 pid，子进程得到 0
+
+以 Linux 的 `fork` / `clone` 路径为例：
+
+- 内核实现 `kernel_clone()` 创建子进程，向**父进程**返回子进程的 pid；
+- 父进程通过系统调用返回路径把返回值写进自己的 `pt_regs`（ARM64 是 `x0`，即 `regs[0]`）；
+- 子进程在 `copy_thread()` 里复制父进程的 `pt_regs`，然后把返回值寄存器清零（`childregs->regs[0] = 0`），并把内核 PC 设为 `ret_from_fork`；
+- 所以父子回到用户态后，同一个 `clone()` 调用在父进程里得到子 pid，在子进程里得到 0；出错时返回负数错误码（如 `-ENOMEM`）。
+
+### 1.2.4 简化模拟模板
+
+下面的代码假设题面用 ARM64 风格的 `pt_regs`（`regs[0]` 是返回值寄存器），把 `flags` 放在 `regs[0]` 传入；如果题面用 `a0` / `ax` 或自定义参数位置，按题面改即可。代码只演示 `CLONE_VM`，其他 flag 按同样方式用 `flags & FLAG` 判断。
+
+```c
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CLONE_VM       0x00000100UL
+#define CLONE_FS       0x00000200UL
+#define CLONE_FILES    0x00000400UL
+#define CLONE_SIGHAND  0x00000800UL
+#define CLONE_THREAD   0x00010000UL  /* 补充：同一线程组 */
+
+#define NR_TASKS 8
+#define NR_SYSCALLS 512
+
+/* 题面若用 RISC-V / x86_64 的 pt_regs，把 regs[0] 换成 a0 / ax 等 */
+struct pt_regs {
+    unsigned long regs[31];   /* ARM64：regs[0] 是 x0（系统调用返回值） */
+    unsigned long syscallno;
+};
+
+struct mm_struct { char *buffer; };
+
+struct task_struct {
+    int pid;                  /* 内核视角的线程号（TID） */
+    int tgid;                 /* 线程组号（进程号） */
+    unsigned long flags;
+    struct mm_struct *mm;
+    struct pt_regs regs;
+    int used;
+};
+
+static struct task_struct tasks[NR_TASKS];
+static int next_pid = 1000;
+static struct task_struct *current;
+
+typedef long (*syscall_fn)(struct pt_regs *);
+static syscall_fn sys_call_table[NR_SYSCALLS];
+
+static char *dup_str(const char *s) {
+    size_t n = strlen(s) + 1;
+    char *p = malloc(n);
+    if (p) memcpy(p, s, n);
+    return p;
+}
+
+static struct task_struct *alloc_task(void) {
+    for (int i = 0; i < NR_TASKS; i++) {
+        if (!tasks[i].used) {
+            tasks[i].used = 1;
+            tasks[i].pid = next_pid++;
+            return &tasks[i];
+        }
+    }
+    return NULL;
+}
+
+static long sys_clone(struct pt_regs *regs) {
+    unsigned long flags = regs->regs[0];   /* 参数位置以题面为准 */
+    struct task_struct *child = alloc_task();
+    if (!child) return -1;                 /* 真实内核：-ENOMEM */
+
+    child->flags = flags;
+    child->tgid = (flags & CLONE_THREAD) ? current->tgid : child->pid;
+
+    if (flags & CLONE_VM) {
+        child->mm = current->mm;           /* 共享地址空间 */
+    } else {
+        child->mm = malloc(sizeof(*child->mm));
+        child->mm->buffer = dup_str(current->mm->buffer); /* 简化：复制一份 */
+    }
+
+    /* 子进程：复制父进程现场，把返回值寄存器清 0；
+       真实 Linux 这一步在 copy_thread() 里完成。 */
+    child->regs = *regs;
+    child->regs.regs[0] = 0;
+
+    /* 父进程：返回子进程 pid；真实内核由系统调用返回路径写回 pt_regs */
+    regs->regs[0] = (unsigned long)child->pid;
+    return child->pid;
+}
+
+static long do_syscall(struct pt_regs *regs) {
+    unsigned long nr = regs->syscallno;
+    if (nr >= NR_SYSCALLS || sys_call_table[nr] == NULL) return -1;
+    long ret = sys_call_table[nr](regs);
+    regs->regs[0] = (unsigned long)ret;    /* 返回路径写回 pt_regs */
+    return ret;
+}
+
+int main(void) {
+    static struct task_struct init_task;
+    init_task.pid = init_task.tgid = 1;
+    init_task.used = 1;
+    init_task.mm = malloc(sizeof(struct mm_struct));
+    init_task.mm->buffer = dup_str("hello from parent");
+    current = &init_task;
+
+    sys_call_table[217] = sys_clone;  /* 编号只是示例，以题面为准 */
+
+    struct pt_regs regs = {0};
+    regs.syscallno = 217;
+    regs.regs[0] = CLONE_VM;          /* clone flags */
+
+    long ret = do_syscall(&regs);
+    struct task_struct *child = NULL;
+    for (int i = 0; i < NR_TASKS; i++)
+        if (tasks[i].used) child = &tasks[i];
+
+    printf("parent sees: %ld, child sees: %lu, shared mm: %d\n",
+           ret, child->regs.regs[0], child->mm == init_task.mm);
+
+    /* 模拟子进程写 buffer：共享时父进程能看到；不共享时看不到 */
+    strcpy(child->mm->buffer, "hello from child");
+    printf("parent buffer: %s\n", init_task.mm->buffer);
+    return 0;
+}
+```
+
+运行结果：
+
+- 带 `CLONE_VM`：`parent sees: 1000, child sees: 0, shared mm: 1`，`parent buffer: hello from child`；
+- 把 `regs.regs[0]` 改为 `0`（不设 `CLONE_VM`）：`shared mm: 0`，`parent buffer: hello from parent`。
+
+### 1.2.5 易错点
+
+- `flags` 是位掩码，判断要用 `flags & CLONE_VM`，不要写 `flags == CLONE_VM`。
+- 父子返回值不同：父进程得到子进程 pid，子进程得到 0；不要两边都写成 pid。
+- 返回值在 `pt_regs` 里，不是普通函数返回值；如果题面只给 `struct pt_regs *`，要写回对应的返回寄存器（ARM64 `regs[0]` / RISC-V `a0` / x86_64 `ax`）。
+- `CLONE_THREAD` 时 `pid`（TID）不同，但 `tgid`（进程号）相同；不设 `CLONE_THREAD` 时 `tgid = 子 pid`。
+- 系统调用号越界或表项为空时返回负数错误码。
+- `copy_thread` 里子进程 `pt_regs` 是复制父进程的，别忘了把返回值寄存器清零。
+- 如果题面考 Linux 0.11 的 `sys_fork` / `do_fork`，思路类似：复制 `task_struct`、分配 PID、把子进程的返回值置 0。
+
+---
+
+## 1.3 备选：页分配器
 
 **题目特征**：给一块模拟物理内存，要求实现 `mm_init`、`alloc_page`、`free_pages`。页大小 4 KiB。
 
@@ -262,7 +449,7 @@ void free_pages_bitmap(void *addr) {
 
 ---
 
-## 1.3 备选：RISC-V 指令译码 / 立即数（C 模拟）
+## 1.4 备选：RISC-V 指令译码 / 立即数（C 模拟）
 
 **题目特征**：输入 32 位指令，输出 opcode、rd、funct3、rs1、rs2、funct7、imm；或只要求某一种立即数。
 
@@ -319,7 +506,7 @@ void decode(uint32_t inst) {
 
 ---
 
-## 1.4 中高频：trap 帧 / CSR / SBI
+## 1.5 备选：trap 帧 / CSR / SBI
 
 **题目特征**：给 trap 帧布局或 C 模拟函数，要求补全保存/恢复；或问 CSR 位、`sret`、SBI 调用约定。机考用 C 语言作答，汇编只作理解背景，不要求提交。
 
@@ -422,7 +609,7 @@ void restore_trap_frame(const struct trap_frame *f, uint64_t *x, uint64_t *sepc,
 
 ---
 
-## 1.5 中频：简化 printk / 字符串函数
+## 1.6 备选：简化 printk / 字符串函数
 
 **题目特征**：不调用 `printf`，实现 `%d/%u/%x/%s/%c/%%`；或实现 `memset`、`strnlen`、`memcpy`。
 
@@ -541,25 +728,28 @@ void *memcpy(void *dst, const void *src, size_t n) {
 18. **有符号右移**：指令字段和位拼接用 `uint32_t` / `uint64_t`；有符号右移会做算术移位，容易拼错。
 19. **sign_extend**：`bits = 32` 时必须特判，避免 `1u << 32` 未定义行为。
 20. **空闲链表 vs 位图**：空闲链表分配释放 O(1)；位图按位标记，查找 O(N)，释放时要检查下标边界。
+21. **系统调用返回值**：内核 handler 的返回值由返回路径写回 `pt_regs`（ARM64 `regs[0]`=x0，RISC-V `a0`，x86_64 `ax`）；用户态从对应寄存器取返回值。
+22. **`clone` flags**：`CLONE_VM` 共享地址空间，`CLONE_FS` 共享文件系统信息，`CLONE_FILES` 共享打开文件表，`CLONE_SIGHAND` 共享信号处理；位掩码用 `flags & FLAG` 判断。
+23. **`fork` / `clone` 的返回值**：父进程得到子进程 pid，子进程得到 0；父进程由系统调用返回路径写 `pt_regs`，子进程由 `copy_thread` 复制父 `pt_regs` 后把返回值寄存器清 0。
 
 ---
 
 # 三、PTA 现场流程
 
-1. 读题：先确认是函数题还是完整程序题，找函数签名、全局变量、输入输出格式；机考 3 题均为 C 语言软件题，不要花时间写 Verilog。
+1. 读题：先确认是函数题还是完整程序题，找函数签名、全局变量、输入输出格式；机考 2 题均为 C 语言软件题，不要花时间写 Verilog。
 2. 写代码：先写主路径，边界留到最后。
 3. 编译：先修第一个错误；PTA 只显示前几条。
 4. 对样例：逐字符比对输出，注意空格、换行、大小写。
 5. WA 时：检查数组边界、`uint64_t` 格式、`rand` 序列、是否多打印。
-6. 时间不够：先保证编译通过和主路径，再补边界；3 题都要留时间过样例，不要死磕一题。
+6. 时间不够：先保证编译通过和主路径，再补边界；两题都要留时间过样例，不要死磕一题。
 
 ---
 
-# 四、三题模拟（C 语言·软件部分）
+# 四、两题模拟（2026 最终口径，C 语言）
 
-按 2 小时模拟（以考试通知为准）。机考共 3 题，全部用 C 语言完成。下面 3 题分别覆盖调度、内存、trap 三条主线；指令译码和 `printk` 作为备选题型见 1.3、1.5。
+按 2 小时模拟（以考试通知为准）。2026-12-18 课堂最终定为 2 题：`scheduling` 与 `clone` 系统调用，全部用 C 语言完成。下面“题 1 / 题 2”对应这两题；页分配器、trap 帧等原三题版内容保留在“备选题型”里，复习余力再看。
 
-## 题 1：线程调度模拟（约 35 分钟）
+## 题 1：线程调度模拟（约 50 分钟）
 
 给 `struct task_struct` 和 `task[]`，要求：
 
@@ -570,7 +760,20 @@ void *memcpy(void *dst, const void *src, size_t n) {
 
 答案见 1.1。
 
-## 题 2：页分配器（约 30 分钟）
+## 题 2：clone 系统调用（约 50 分钟）
+
+要求用 C 语言：
+
+1. 说明用户态到内核态的路径：`syscall` / `svc` / `ecall` → `kernel_entry` 保存到 `pt_regs` → 查 `sys_call_table[nr]` → 执行 handler → 返回值写回 `pt_regs` → `kernel_exit` 恢复用户态；
+2. 按 `clone_flags` 判断 `CLONE_VM`、`CLONE_FS`、`CLONE_FILES`、`CLONE_SIGHAND` 分别共享还是复制哪些资源；
+3. 说明为什么父进程得到子进程 pid、子进程得到 0，以及 `copy_thread` 里 `childregs->regs[0] = 0` 的作用；
+4. 写一个简化版 `sys_clone`（或按题面补全函数），正确处理 `flags` 和返回值。
+
+答案见 1.2。
+
+## 备选题型（原三题版保留）
+
+### 页分配器（约 30 分钟）
 
 给一块 `mem[PHY_SIZE]`，页大小 4 KiB，要求：
 
@@ -579,9 +782,9 @@ void *memcpy(void *dst, const void *src, size_t n) {
 3. 实现 `free_pages`，先向下对齐再回收；
 4. 说明 `mm_init` 的起止地址如何避免越界。
 
-答案见 1.2。
+答案见 1.3。
 
-## 题 3：trap 帧 / CSR / SBI（约 25 分钟）
+### trap 帧 / CSR / SBI（约 25 分钟）
 
 要求用 C 语言：
 
@@ -589,12 +792,12 @@ void *memcpy(void *dst, const void *src, size_t n) {
 2. 说明 x0、sp、sepc 的位置；
 3. 简答 `sstatus.SIE`、`sie.STIE`、时钟中断 `scause` 的值，以及 `sret` 恢复哪些状态。
 
-答案见 1.4。
+答案见 1.5。
 
-## 备选题型
+### 其他备选
 
-- RISC-V 指令译码 / 立即数（C 位运算）：见 1.3。
-- 简化 `printk` / 字符串函数：见 1.5。
+- RISC-V 指令译码 / 立即数（C 位运算）：见 1.4。
+- 简化 `printk` / 字符串函数：见 1.6。
 
 ## 检查（约 15 分钟）
 
@@ -605,7 +808,8 @@ void *memcpy(void *dst, const void *src, size_t n) {
 
 # 五、最后检查
 
-- 3 题均为 C 语言软件题：先保证 `task_init` / `schedule` / `do_timer`、页分配器、trap 帧保存/恢复三类主干能默写；指令译码和 `printk` 作为备选。
-- 概念题优先背 CSR 位、trap 帧偏移、`__switch_to` 的 14 个寄存器、`schedule` 两遍扫描、页分配对齐。
+- 2026 最终 2 题均为 C 语言软件题：先保证 `task_init` / `schedule` / `do_timer` 与 `clone` 系统调用两条主干能默写；页分配器、trap 帧保存/恢复等作为备选。
+- `clone` 重点检查：`flags` 用 `&` 判断；父进程返回子 pid、子进程返回 0；返回值写回 `pt_regs`（ARM64 `regs[0]` / RISC-V `a0` / x86_64 `ax`）；`CLONE_VM` 影响父子是否看到同一块 buffer；不要漏掉 `sys_call_table` 分派。
+- 概念题优先背：系统调用返回值在 `pt_regs`、`fork` / `clone` 的两个返回值、四个 `CLONE_*` flag、`__switch_to` 的 14 个寄存器、`schedule` 两遍扫描、页分配对齐。
 - 代码检查：函数题不带 `main`、`#include` 齐全、`%llu` / `PRIu64` 格式符正确、数组边界、没有调试输出。
 - PTA 上不要输出调试信息；样例通过后再提交。
