@@ -1,8 +1,8 @@
 # 密码学基础 · 06：消息认证码与不可伪造性（MAC & Unforgeability）
 
-> 来源：2026-11-23 与 2026-11-30 课堂记录。11-23 讲主动攻击者、MAC 语法、EUF、确定性 MAC、PRF 定长 MAC 与任意长消息的四次尝试；11-30 讲 CBC-MAC 式链式构造、变长消息的拼接攻击、长度前置修复，以及 padding oracle 如何引出认证加密与 CCA。教材 §4.1–§4.5、§4.7 用于核对定义与编号。
+> 来源：2026-11-23、2026-11-30 与 2026-12-21 课堂记录。11-23 讲主动攻击者、MAC 语法、EUF、确定性 MAC、PRF 定长 MAC 与任意长消息的四次尝试；11-30 讲 CBC-MAC 式链式构造、变长消息的拼接攻击、长度前置修复，以及 padding oracle 如何引出认证加密与 CCA；12-21 正式讲 Hash-and-MAC。教材 §4.1–§4.5、§4.7 用于核对定义与编号。
 > 整理日期：2026-11-30
-> 说明：§1–§6.2 按 11-23 课堂记录重写；§6.3–§6.6 按 11-30 课堂记录重写，其中 ECBC-MAC、Hash-and-MAC 与教材编号是整理者补充的对照。11-30 的记录本身是课程摘要，个别攻击示例只保留了示意，无法还原完整链位置的地方标了「待确认」，不凭印象补写。课堂类比只作直观解释，不当作形式定义。
+> 说明：§1–§6.2 按 11-23 课堂记录重写；§6.3–§6.6 按 11-30 课堂记录重写，其中 ECBC-MAC 与教材编号是整理者补充的对照；Hash-and-MAC 在 11-30 只作接口提示，12-21 课堂正式讲授，细节见 [`08` §4](08_哈希函数与Merkle-Damgård结构.md#4-与-mac-的接口)。11-30 的记录本身是课程摘要，个别攻击示例只保留了示意，无法还原完整链位置的地方标了「待确认」，不凭印象补写。课堂类比只作直观解释，不当作形式定义。
 > 教材对照：Katz & Lindell（2007 年第 1 版）**§4.1** Secure Communication and Message Integrity、**§4.2** Encryption and Message Authentication、**§4.3** MAC – Definitions（Definition 4.1 语法 / Definition 4.2 存在性不可伪造）、**§4.4** Constructing Secure MACs（Construction 4.3 定长 / Theorem 4.4 / Construction 4.5 变长 / Theorem 4.6）、**§4.5** CBC-MAC（Construction 4.7 / Theorem 4.8）、**§4.7** NMAC and HMAC。
 
 ## 0. 本节速览
@@ -382,13 +382,13 @@ $$\mathrm{tag}=F_{k_2}(t)\quad(\text{或 }E_{k_2}(t)).$$
 
 ![ECBC-MAC 的两个密钥写法（截图引自早期课程笔记）](assets/fig_l8_cbcmac_var2.png)
 
-**修复三：Hash-and-MAC（课程补充，不是 11-30 的主线）。**
+**修复三：Hash-and-MAC（11-30 只作接口提示，12-21 正式讲授）。**
 
-若 $H$ 是抗碰撞 Hash、$\mathrm{MAC}_k$ 是定长 MAC，则可令
+若 $(Gen_H,H)$ 是公开盐为 $s$ 的密钥化抗碰撞哈希族，$\mathrm{MAC}_k$ 是定长 MAC，则可令
 
-$$\mathrm{MAC}'_k(M)=\mathrm{MAC}_k(H(M)).$$
+$$\mathrm{MAC}'_{(s,k)}(M)=\mathrm{MAC}_k(H_s(M)).$$
 
-安全性直觉：能伪造 $\mathrm{MAC}'$ 的攻击者，要么找到了 $H$ 的碰撞，要么伪造了定长 MAC 的标签；两者都被假设排除。细节见 [`08`](08_哈希函数与Merkle-Damgård结构.md)。
+安全性直觉：能伪造 $\mathrm{MAC}'$ 的攻击者，要么找到了 $H_s$ 的碰撞，要么伪造了定长 MAC 的标签；两者都被假设排除。完整构造、两条归约分支与强不可伪造版本见 [`08` §4.1](08_哈希函数与Merkle-Damgård结构.md#41-hash-and-mac-的三个算法与安全性证明)。
 
 ### 6.6 Padding Oracle 与从 MAC 到 AE
 
@@ -460,7 +460,7 @@ $$P_i=D_{sk}(C_i)\oplus C_{i-1}.$$
 
 ## 11. 来源与延伸阅读
 
-- **主要来源**：2026-11-23 与 2026-11-30 课堂记录，原始文件分别是 `class_documentation/origin/2026-11-23.md` 和 `class_documentation/origin/2026-11-30.md`；整理稿见 `class_documentation/class_documentation.md` 的 11.23、11.30 两节。
+- **主要来源**：2026-11-23、2026-11-30 与 2026-12-21 课堂记录，原始文件分别是 `class_documentation/origin/2026-11-23.md`、`class_documentation/origin/2026-11-30.md` 和 `class_documentation/origin/2026-12-21.md`；整理稿见 `class_documentation/class_documentation.md` 的 11.23、11.30、12.21 三节（Hash-and-MAC 细节以 [`08`](08_哈希函数与Merkle-Damgård结构.md) 为准）。
 - **教材（核对用）**：Katz & Lindell, *Introduction to Modern Cryptography*（2007 年第 1 版）**§4.1–§4.5**、**§4.7**。
-- **延伸内容**：ECBC-MAC、Hash-and-MAC 的证明要点与教材编号是整理者补充的对照；配图为早期课程笔记截图，已逐处注明。11-30 课堂的主线是 CBC-MAC、变长拼接攻击、长度前置与 padding oracle。
+- **延伸内容**：ECBC-MAC 的证明要点与教材编号是整理者补充的对照；Hash-and-MAC 在 11-30 只作接口提示，12-21 已正式展开并整理进 [`08`](08_哈希函数与Merkle-Damgård结构.md) §4。配图为早期课程笔记截图，已逐处注明。11-30 课堂的主线是 CBC-MAC、变长拼接攻击、长度前置与 padding oracle。
 - **未展开/待确认**：11-23 课堂没有给出尝试四的完整构造与效率参数；11-30 记录中的拼接攻击示意式 $M_2'\oplus T_3=M_2\oplus T_2$ 与“长度放尾部为什么不行”的具体攻击细节没有被完整保留，相关位置标了「待确认」。

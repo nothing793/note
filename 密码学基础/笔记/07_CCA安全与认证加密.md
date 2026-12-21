@@ -177,7 +177,7 @@ IND-CCA 的核心是：
 
 - 流密码/异或式加密：$C=G(k)\oplus m$，翻转 $C$ 的一位会翻转 $m$ 的对应位；
 - CBC 加密：改前一块密文会定向翻转后一块明文；
-- ElGamal：密文 $(c_1,c_2)$ 中把 $c_2$ 乘上 $\alpha$，解密结果就乘上 $\alpha$，攻击者能预测明文的改变（见 [`11` §3](11_公钥加密与ElGamal.md#3-公钥加密里的安全性定义eav--ind-cpa) 的相关讨论）。
+- ElGamal：密文 $(c_1,c_2)$ 中把 $c_2$ 乘上 $\alpha$，解密结果就乘上 $\alpha$，攻击者能预测明文的改变（见 [`12` §3](12_往届补充_公钥加密与ElGamal.md#3-公钥加密里的安全性定义eav--ind-cpa) 的相关讨论）。
 
 ### 3.3 CCA 与不可延展性（non-malleability）
 
@@ -542,8 +542,8 @@ $$\le\ \mathrm{Adv}^{\mathrm{cpa}}_{\mathcal{R}',\Pi_{\mathrm{Enc}}}(n)+Q(n)\cdo
 
 - MAC 的语法、EUF-CMA、强不可伪造与 CBC-MAC——见 [`06_消息认证码MAC.md`](06_消息认证码MAC.md)。
 - 哈希函数的抗碰撞性与密钥化哈希族——见 [`08_哈希函数与Merkle-Damgård结构.md`](08_哈希函数与Merkle-Damgård结构.md)。
-- 更强安全性的阶梯（EAV → CPA → CCA）与考试大纲第 3 条——见 [`13_考试范围与复习要点.md`](13_考试范围与复习要点.md)。
-- ElGamal 的可延展性与“为什么它不是 CCA 安全”——见 [`11_公钥加密与ElGamal.md`](11_公钥加密与ElGamal.md#3-公钥加密里的安全性定义eav--ind-cpa)。
+- 更强安全性的阶梯（EAV → CPA → CCA）与考试大纲第 3 条——见 [`14_往届补充_考试范围与复习要点.md`](14_往届补充_考试范围与复习要点.md)。
+- ElGamal 的可延展性与“为什么它不是 CCA 安全”——见 [`12_往届补充_公钥加密与ElGamal.md`](12_往届补充_公钥加密与ElGamal.md#3-公钥加密里的安全性定义eav--ind-cpa)。
 - 教材：§3.7（CCA 定义）、§4.8（CPA + MAC ⇒ CCA）、§4.9（三种组合方式与 encrypt-then-authenticate）。
 
 ## 11. 来源与延伸阅读
