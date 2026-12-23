@@ -23,7 +23,7 @@
 | `13_ADS12_局部搜索.md` | 局部搜索（local search）与模拟退火（simulated annealing）：邻域与局部最优、Metropolis、Hopfield 能量视角、最大割 2-近似、Big-Improvement-Flip、K-L；**复习笔记**（2026-12-02），含 *Discussion 17* 与 7 组思考题 |
 | `14_ADS13_随机化算法.md` | 随机化算法（randomized algorithm）：概率工具、Las Vegas / Monte Carlo、雇佣问题、在线雇佣 $K=N/e$、随机化快排期望、central splitter；**复习笔记**（2026-12-08），含球盒 / MAX-3SAT / 跳表 / 随机删除链表与 *Discussion 18 / 19* |
 | `15_ADS14_并行算法.md` | 并行算法（parallel algorithm）：PRAM 与 Work-Depth（D 模型）、访问冲突、求和 / 前缀和 / 归并（划分范式与 RANK）、最大值问题（全对比较 / 双对数范式 / 加速级联 / 随机采样）；**复习笔记**（2026-12-15），含 *Discussion 21*、$W/p+D$ 证明、口径说明与 17 道真题变式 |
-| `16_ADS15_外部排序.md` | 外部排序（external sorting，多路归并 / 置换选择；含思考题整理） |
+| `16_ADS15_外部排序.md` | 外部排序（external sorting）：磁盘顺序 I/O、$k$ 路归并与败者树、多相归并与 $k$ 阶 Fibonacci、双缓冲、置换选择（99 归属 / $2M$）、Huffman 归并；**复习笔记**（2026-12-22），含 *Discussion 20* 与期末真题速查 |
 | `tasks.md` | 个人待办草稿：**不发布**到站点（在 `网站/prepare.py` 的 `SKIP_FILES` 中） |
 | `assets/` | 配图与生成脚本，见下 |
 
