@@ -380,7 +380,7 @@ typedef struct {
     int turnaround;
 } Proc;
 
-static void sort_by_arrive(Proc *p, int n) {
+static void sort_by_arrive(Proc *p, int n) {                                                  //按照p.arrive和p.pid升序排列的插入排序
     for (int i = 1; i < n; i++) {
         Proc key = p[i];
         int j = i - 1;
@@ -434,7 +434,7 @@ int main(void) {
         }
     }
 
-    double sum_w = 0, sum_t = 0;
+    double sum_w = 0, sum_t = 0;                                /*输出最终结果*/
     for (int i = 0; i < n; i++) {
         printf("P%d: finish=%d waiting=%d turnaround=%d\n",
                p[i].pid, p[i].finish, p[i].waiting, p[i].turnaround);
