@@ -1,7 +1,7 @@
 # 密码学基础 · 08：哈希函数与 Merkle–Damgård 结构（Hash & MD Transform）
 
-> 来源：2026-12-14 课堂记录（哈希函数动机、抗碰撞定义与密钥化哈希族）；2026-12-21 课堂记录（Merkle–Damgård 变换、Hash-and-MAC、生日攻击概率分析）。原始记录见 `class_documentation/origin/2026-12-14.md` 与 `class_documentation/origin/2026-12-21.md`。
-> 整理日期：2026-12-21（§1 按 12-14 课堂记录整理；§2–§4 按 12-21 课堂记录重写并核对教材）
+> 来源：2026-12-14 课堂记录（哈希函数动机、抗碰撞定义与密钥化哈希族）；2026-12-21 课堂记录（Merkle–Damgård 变换、Hash-and-MAC、生日攻击概率分析）；2026-12-28 课堂说明（第 5 题考 Hash-and-MAC 的 UF/strong UF 归约）。原始记录见 `class_documentation/origin/2026-12-14.md`、`class_documentation/origin/2026-12-21.md` 与 `class_documentation/origin/2026-12-28.md`。
+> 整理日期：2026-12-21；2026-12-28 按期末说明补全 §4.1 的 strong UF 归约（§1 按 12-14 课堂记录整理；§2–§4 按 12-21 课堂记录重写并核对教材）
 > 说明：课堂用 $n'$ 表示消息块长；本笔记为免与素数记号混淆，统一写成 $b$（即 $b=n'$）。生日悖论人数的字幕识别存在偏差，已在正文标注。
 > 教材对照：Katz & Lindell（2007 年第 1 版）**§4.6** Collision-Resistant Hash Functions（§4.6.1 Definition 4.9 / Definition 4.10，§4.6.2 更弱的安全目标，§4.6.3 生日攻击，§4.6.4 Construction 4.11 / Theorem 4.12），**§4.7** NMAC and HMAC。教材第 1 版没有名为“Hash-and-MAC”的独立小节；本笔记把 12-21 课堂的 Hash-and-MAC 单列，并在配图处注明其来自早期课程资料。
 
@@ -168,7 +168,29 @@ Vrfy'((s,k), M, T)：1. h = H_s(M)
 
 所以，能伪造 Hash-and-MAC，就必定要么找到哈希碰撞，要么伪造定长 MAC；在“$H$ 抗碰撞、底层 MAC 不可伪造”的假设下两者都不可能。
 
-**强不可伪造版本**：若底层定长 MAC 是强不可伪造的，则 Hash-and-MAC 也是强不可伪造的。若攻击者输出同一旧消息 $M_i$ 对应但标签不同的 $(M_i,T^*)$，且 $T^*$ 合法，就在底层 MAC 上构成强伪造（同一摘要、不同标签）；若消息不同，则仍按碰撞分支处理。课堂把这一版本留作可选练习，没有完整写出证明。
+**强不可伪造版本（12-28 课堂明确第 5 题会考；下面按 12-28 提示补全，整理者补充）**：
+
+先写清楚强不可伪造（strong UF-CMA）的胜利条件：攻击者查询 $M_1,\dots,M_q$ 得到标签 $T_i$；最后输出 $(M^*,T^*)$，若 $\mathrm{Vrfy}'_{(s,k)}(M^*,T^*)=1$ 且
+
+$$(M^*,T^*)\notin\{(M_1,T_1),\dots,(M_q,T_q)\},$$
+
+即“这个（消息，标签）对从未出现过”，则攻击者赢。也就是说，即使 $M^*$ 被查询过，只要给出同一消息的新标签，也算伪造成功。
+
+**归约**：设 $\mathcal A$ 攻击 Hash-and-MAC。归约 $\mathcal B$ 拥有底层定长 MAC 的强不可伪造 oracle，并拿到公开盐 $s$。查询阶段，$\mathcal B$ 对每个 $M_i$ 计算 $h_i=H_s(M_i)$，向自己的 MAC oracle 询问 $T_i=\mathrm{Mac}_k(h_i)$，把 $T_i$ 返回给 $\mathcal A$。$\mathcal A$ 输出 $(M^*,T^*)$ 后，令 $h^*=H_s(M^*)$，分三种情况：
+
+1. **摘要碰撞**：存在 $i$ 使 $h_i=h^*$ 且 $M_i\neq M^*$。则 $(M_i,M^*)$ 是 $H_s$ 的碰撞，直接攻破抗碰撞性。
+2. **全新摘要**：$h^*$ 从未出现在 $\{h_1,\dots,h_q\}$ 中。因为验证通过，$T^*$ 是底层 MAC 对新消息 $h^*$ 的合法标签；$(h^*,T^*)$ 构成底层 MAC 的普通伪造（自然也是强伪造）。
+3. **同摘要、同消息、新标签**：存在 $i$ 使 $h_i=h^*$，且所有满足 $h_i=h^*$ 的 $M_i$ 都等于 $M^*$（否则落入情况 1）。因为 $(M^*,T^*)$ 是新对，所以对所有这样的 $i$ 都有 $T^*\neq T_i$。于是 $(h^*,T^*)$ 是底层 MAC 对同一消息 $h^*$ 的合法新标签，构成强不可伪造性的伪造。
+
+在不发生哈希碰撞时，$\mathcal A$ 的伪造必定落入情况 2 或 3，归约得到底层 MAC 的强伪造。因此
+
+$$\mathrm{Adv}^{\mathrm{sUF}}_{\Pi'}(\mathcal A)\le \mathrm{Adv}^{\mathrm{CR}}_H(\mathcal B_H)+\mathrm{Adv}^{\mathrm{sUF}}_{\Pi}(\mathcal B_{\mathrm{MAC}}).$$
+
+对普通不可伪造（UF-CMA），情况 3 不可能出现（$M^*$ 已查询过，攻击者不满足 $M^*\notin Q$），只需前两种情况，得到
+
+$$\mathrm{Adv}^{\mathrm{UF}}_{\Pi'}(\mathcal A)\le \mathrm{Adv}^{\mathrm{CR}}_H(\mathcal B_H)+\mathrm{Adv}^{\mathrm{UF}}_{\Pi}(\mathcal B_{\mathrm{MAC}}).$$
+
+**为什么抗碰撞不可少**：若攻击者能找到 $M\neq M'$ 使 $H_s(M)=H_s(M')$，查询 $M$ 得到标签 $T$，再输出 $(M',T)$；因为 $M'$ 是新消息且验证通过，就伪造成功。因此 Hash-and-MAC 的安全性确实依赖 Hash 的抗碰撞性。
 
 ![Hash-and-MAC 构造（引自早期课程笔记，图中记号 $H^s$ 即本文 $H_s$）](assets/fig_l10_hash_and_mac.png)
 
@@ -276,4 +298,4 @@ $$\frac{q(q-1)}{4\cdot 2^n}\le \Pr[\text{collision}]\le \frac{q(q-1)}{2\cdot 2^n
 - **主要来源（§2–§4）**：2026-12-21 课堂记录，原始文件 `class_documentation/origin/2026-12-21.md`；整理稿见 `class_documentation/class_documentation.md` 的 12.21 节。
 - **教材对照**：Katz & Lindell, *Introduction to Modern Cryptography*（2007 年第 1 版）§4.6（Definition 4.9–4.10、§4.6.2 更弱安全目标、§4.6.3 生日攻击、§4.6.4 Construction 4.11 / Theorem 4.12）、§4.7（NMAC/HMAC）。
 - **早期资料**：`fig_l10_md.png` 与 `fig_l10_hash_and_mac.png` 来自早期课程笔记；后者标作 Construction 6.5、使用 $H^s$ 记号，与 2007 年第 1 版教材编号和记号不同，仅作示意。
-- **待确认**：生日悖论人数（字幕 19，经典为 23）；MD 长度字段的精确位宽与布局；Hash-and-MAC 强不可伪造版本的完整证明课堂未展开。
+- **待确认**：生日悖论人数（字幕 19，经典为 23）；MD 长度字段的精确位宽与布局。Hash-and-MAC 强不可伪造版本的完整证明课堂未展开，§4.1 已按 12-28 考试说明与标准归约补全（整理者补充）。
