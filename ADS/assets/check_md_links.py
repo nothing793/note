@@ -10,11 +10,11 @@
 改名或拆目录，图片就会静默失效（预览里只显示一个破图标），而失效原因往往
 很难人工逐条排查。有了这个脚本，搬家后跑一遍即可发现全部断链。
 
-顺带检查一条本项目规则（见 `学习/AGENTS.md` §2.7）：md 中**禁止使用绝对路径**
+顺带检查一条本项目规则（见 `study/AGENTS.md` §2.7）：md 中**禁止使用绝对路径**
 （`/mnt/c/...`、`C:\\...`），发现即报出。
 
 用法：
-    python3 check_md_links.py                 # 默认扫描本仓库根目录（学习/）
+    python3 check_md_links.py                 # 默认扫描本仓库根目录（study/）
     python3 check_md_links.py ADS             # 只扫某个子目录（可给多个）
     python3 check_md_links.py --quiet .       # 只打印有问题的文件
     python3 check_md_links.py -x '大物实验/模板/*' ../..
@@ -139,14 +139,14 @@ def scan(md: Path, root: Path):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Markdown 相对路径引用自检（link checker）")
-    ap.add_argument("roots", nargs="*", help="要扫描的目录（默认：本仓库根目录 学习/）")
+    ap.add_argument("roots", nargs="*", help="要扫描的目录（默认：本仓库根目录 study/）")
     ap.add_argument("--quiet", "-q", action="store_true", help="只打印有问题的文件")
     ap.add_argument("--exclude", "-x", action="append", default=[],
                     metavar="GLOB", help="跳过匹配的文件（相对根的 glob，可重复，"
                                          "例：-x '大物实验/模板/*'）")
     args = ap.parse_args(argv)
 
-    repo_root = Path(__file__).resolve().parents[2]        # …/学习
+    repo_root = Path(__file__).resolve().parents[2]        # …/study
     roots = [Path(r).resolve() for r in args.roots] or [repo_root]
 
     total_files = total_checked = total_external = 0

@@ -14,7 +14,7 @@
   4. 同名标题按出现顺序加 `-1`、`-2`。
 
 用法：
-    python3 check_md_anchors.py            # 扫描本仓库（学习/）下所有 md
+    python3 check_md_anchors.py            # 扫描本仓库（study/）下所有 md
     python3 check_md_anchors.py ADS        # 只扫某个子目录（可给多个）
     python3 check_md_anchors.py --quiet .  # 只打印有问题的文件
 

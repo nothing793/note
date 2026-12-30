@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent                      # 仓库根目录（学习/）
+ROOT = HERE.parent                      # 仓库根目录（study/）
 DOCS = HERE / ".docs"
 
 COURSES = ["ADS", "密码学基础", "sys2"]
